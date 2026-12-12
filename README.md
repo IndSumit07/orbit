@@ -102,6 +102,8 @@ After installing dependencies in the repository root, run `npm run site:dev` and
 
 With Google Chrome installed, run `npm run site:test` after the production build to check narrow and wide layouts, video playback, workspace previews, navigation, FAQs and download URLs.
 
+Vercel builds from the repository root using `vercel.json` and serves only `website/dist/`. To test the root-path deployment locally, run `npm run site:build -- --mode vercel` followed by `npm run site:test -- --vercel`. The default build keeps the GitHub Pages path `/orbit/`.
+
 The demo video uses footage of Orbit 1.2 on Windows. The site serves Inter locally under the [SIL Open Font License](website/public/fonts/LICENSE.txt).
 
 ## Project layout

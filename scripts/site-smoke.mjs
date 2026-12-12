@@ -4,6 +4,7 @@ import { preview } from 'vite'
 
 const server = await preview({
   root: 'website',
+  mode: process.argv.includes('--vercel') ? 'vercel' : 'production',
   preview: { host: '127.0.0.1', port: 0 },
 })
 let browser

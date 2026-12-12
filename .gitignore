@@ -9,3 +9,4 @@ test-results/
 *.pfx
 *.p12
 *.tsbuildinfo
+.vercel/
