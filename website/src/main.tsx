@@ -10,8 +10,9 @@ import { Workspaces, AppIcon } from './Workspaces'
 import './site.css'
 
 const repo='https://github.com/IndSumit07/orbit'
-const release=repo+'/releases/tag/v1.2.0'
-const download=repo+'/releases/download/v1.2.0/Orbit-Setup-1.2.0-x64.exe'
+const version='1.2.1'
+const release=repo+'/releases/tag/v'+version
+const download=repo+'/releases/download/v'+version+'/Orbit-Setup-'+version+'-x64.exe'
 
 function Logo() {
   return <a className="logo" href="#top" aria-label="Orbit home">
@@ -73,7 +74,7 @@ function Hero({play}:{play:()=>void}){
     <Sky/>
     <div className="hero-copy">
       <a className="version" href={release}>
-        <span/> What's new in Orbit 1.2 <ChevronRight size={14}/>
+        <span/> What's new in Orbit {version} <ChevronRight size={14}/>
       </a>
       <h1 id="headline">Your workspace,<br/><em>one click away.</em></h1>
       <p>Launch your apps, websites, files and folders together with a single click on Windows.</p>
@@ -115,8 +116,8 @@ function Features(){
             <div><AppIcon name="WhatsApp"/>web.whatsapp.com <b className="profile personal">Personal</b></div>
           </div>
         </div>
-        <h3>The right Chrome profile</h3>
-        <p>Pick a profile by name for each website. Open GitHub with your coding account and WhatsApp with your personal one.</p>
+        <h3>Keep Chrome tabs together</h3>
+        <p>Choose a profile for each website. Orbit opens your coding tabs together and keeps personal sites in their own profile.</p>
       </article>
       <article>
         <div className="illustration blue" aria-hidden="true">
@@ -147,7 +148,8 @@ function Features(){
 const questions = [
   ['How do I get started?',<>Install Orbit on a Windows x64 PC. Press <strong>Ctrl + Shift + Space</strong>, choose New workspace, then add apps, websites or files. Save the workspace and click its folder to launch everything inside.</>],
   ['Is Orbit free to use?',<>Yes. The Windows app is free to download and use without an account or subscription. You can also <a href={repo}>browse the source on GitHub</a>.</>],
-  ['Why might Windows show a warning?',<>Orbit 1.2.0 is unsigned. Windows may show an unknown publisher warning. Download the installer from the <a href={release}>official GitHub release</a> and compare its SHA-256 checksum to the published value before installing. If they differ, do not run it.</>],
+  ['Why might Windows show a warning?',<>Orbit {version} is unsigned. Windows may show an unknown publisher warning. Download the installer from the <a href={release}>official GitHub release</a> and compare its SHA-256 checksum to the published value before installing. If they differ, do not run it.</>],
+  ['How do I update my existing workspaces?',<>Run the latest installer on the same Windows account. Your workspaces and Chrome profile assignments carry over automatically. Version {version} groups sites for each profile without requiring you to edit them.</>],
   ['Can I use a browser other than Chrome?',<>Yes. Use Default browser for a site to follow your Windows settings. Per-site profile selection is available for locally installed Google Chrome. You can change the selection by editing the website in its workspace.</>],
   ['How do I pin or unpin a workspace?',<>Right-click the folder and choose Pin workspace or Unpin workspace. You can pin more than one folder. Open the Pinned tab to see them together.</>],
   ['Does Orbit need to stay open?',<>Closing the launcher hides it in the system tray by default. Keep Orbit running for shortcuts and scheduled launches. Your computer must be awake at the scheduled time.</>],
@@ -181,7 +183,7 @@ function App(){
       <section className="bottom" id="download">
         <Logo/>
         <h2>Open your whole workspace.</h2>
-        <p>Orbit 1.2.0 for Windows x64 · 102 MB</p>
+        <p>Orbit {version} for Windows x64 · 102 MB</p>
         <DownloadButton/>
         <a className="notes" href={release}>Unsigned installer · Release notes and checksum <ArrowUpRight size={14}/></a>
       </section>
