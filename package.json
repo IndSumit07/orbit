@@ -1,0 +1,81 @@
+{
+  "name": "orbit-workspace-launcher",
+  "version": "1.2.0",
+  "description": "A local workspace launcher for Windows",
+  "author": "Orbit",
+  "private": true,
+  "type": "module",
+  "allowScripts": {
+    "electron": true,
+    "esbuild": true
+  },
+  "main": "electron/main.mjs",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "tsc --noEmit && vite build",
+    "dist": "npm run build && electron-builder --win nsis --x64",
+    "test": "node --test tests/*.test.mjs",
+    "test:desktop": "node scripts/smoke.mjs",
+    "test:profiles": "node scripts/profiles.mjs"
+  },
+  "dependencies": {
+    "electron-store": "^10.1.0"
+  },
+  "devDependencies": {
+    "@dnd-kit/core": "^6.3.1",
+    "@dnd-kit/sortable": "^10.0.0",
+    "@dnd-kit/utilities": "^3.2.2",
+    "@iconify-json/logos": "^1.2.21",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^5.0.0",
+    "autoprefixer": "^10.4.0",
+    "electron": "^41.0.0",
+    "electron-builder": "^26.0.0",
+    "framer-motion": "^12.0.0",
+    "lucide-react": "^0.468.0",
+    "playwright-core": "^1.56.0",
+    "postcss": "^8.5.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "tailwindcss": "^3.4.0",
+    "typescript": "^5.8.0",
+    "vite": "^7.0.0",
+    "zustand": "^5.0.0"
+  },
+  "build": {
+    "npmRebuild": false,
+    "electronDist": "node_modules/electron/dist",
+    "appId": "local.orbit.launcher",
+    "productName": "Orbit",
+    "artifactName": "Orbit-Setup-${version}-${arch}.${ext}",
+    "directories": {
+      "output": "release",
+      "buildResources": "assets"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "package.json",
+      "assets/orbit.png"
+    ],
+    "asarUnpack": [
+      "electron/discover.ps1",
+      "electron/pick-app.ps1",
+      "electron/focus.ps1",
+      "electron/processes.ps1"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "assets/orbit.ico",
+      "signAndEditExecutable": true
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  },
+  "productName": "Orbit"
+}
