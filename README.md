@@ -1,5 +1,9 @@
 # Orbit
 
+[![Orbit for Windows](website/public/social.jpg)](https://indsumit07.github.io/orbit/)
+
+[Product website](https://indsumit07.github.io/orbit/) · [Try a workspace preview](https://indsumit07.github.io/orbit/#workspaces) · [Get Orbit](https://github.com/IndSumit07/orbit/releases/latest)
+
 Orbit is a Windows workspace launcher. Press **Ctrl + Shift + Space**, choose a folder, and Orbit opens its enabled items in order. Workspaces can combine installed apps, Windows shortcuts, websites, local documents, and directories.
 
 ## Install
@@ -89,6 +93,14 @@ $env:ORBIT_TEST_EXE = (Resolve-Path 'release/win-unpacked/Orbit.exe').Path
 npm run test:desktop
 Remove-Item Env:ORBIT_TEST_EXE
 ```
+
+## Product website
+
+The [Orbit site](https://indsumit07.github.io/orbit/) is a standalone React and Vite app under `website/`. The demo uses sample data and never launches local software. The Windows download points to a versioned GitHub release.
+
+After installing dependencies in the repository root, run `npm run site:dev` and open the local URL ending in `/orbit/`. Use `npm run site:build` for a type-checked production build in `website/dist/` and `npm run site:preview` to serve it locally. GitHub Actions deploys the site when its source changes on main.
+
+The demo video uses footage of Orbit 1.2 on Windows. The site serves Inter locally under the [SIL Open Font License](website/public/fonts/LICENSE.txt).
 
 ## Project layout
 
