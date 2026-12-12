@@ -1,0 +1,35 @@
+name: Verify staged Orbit installer
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main' && github.repository == 'IndSumit07/orbit'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: IndSumit07/orbit
+    steps:
+      - name: Reassemble the draft assets and verify the complete installer
+        shell: bash
+        run: |
+          set -euo pipefail
+          file='Orbit-Setup-1.2.0-x64.exe'
+          hash='1f7c27a203517a305689a469e568b836034d6c04f8b01cd84dbaf269b2a28905'
+          base="repos/$REPO/releases"
+          gh api "$base/479506208" > release.json
+          jq -e '.draft and .tag_name == "v1.2.0" and (.target_commitish | startswith("a41ba3f"))' release.json
+          for n in {0..7}; do
+            id=$(jq -er --arg name "orbit-1.2.0-stage-$n.bin" '.assets[] | select(.name==$name and .state=="uploaded") | .id' release.json)
+            curl -fsSL --retry 3 -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/octet-stream' \
+              "https://api.github.com/$base/assets/$id" -o "part-$n"
+          done
+          cat part-[0-7] > "$file"
+          echo "$hash  $file" | sha256sum --check -
+          if ! jq -e --arg file "$file" '.assets[]|select(.name==$file and .state=="uploaded")' release.json >/dev/null; then
+            curl -fsS -H "Authorization: Bearer $GH_TOKEN" -H 'Content-Type: application/octet-stream' \
+              --data-binary "@$file" "https://uploads.github.com/$base/479506208/assets?name=$file" > uploaded.json
+          fi
+          gh api "$base/479506208" --jq '.assets[]|{name,size,state,digest}'
