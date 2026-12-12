@@ -201,12 +201,14 @@ function start(command, args, cwd) {
     })
   })
 }
-export async function launchOne(raw) {
-  const e = item(raw)
+export async function launchBatch(raw) {
+  const entries = raw.map(item)
+  const e = entries[0]
   if (e.chromeProfile) {
     const executable = await chromeExecutable()
-    return start(executable, profileArguments(e, await chromeProfiles()))
+    return start(executable, profileArguments(entries, await chromeProfiles()))
   }
+  if (entries.length !== 1) throw Error('Only Chrome websites can launch together.')
   if (e.type === 'website') return shell.openExternal(e.target)
   if (e.type === 'store')
     return start(path.join(winDir, 'explorer.exe'), [

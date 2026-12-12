@@ -1,0 +1,72 @@
+name: Build Windows release draft
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: orbit-windows-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    timeout-minutes: 20
+    outputs:
+      version: ${{ steps.package.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run dist -- --publish never
+      - id: package
+        name: Validate installer and write checksum
+        shell: pwsh
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Expected a stable release version' }
+          $file = "Orbit-Setup-$version-x64.exe"
+          $hash = (Get-FileHash -Algorithm SHA256 "release/$file").Hash.ToLowerInvariant()
+          Set-Content "release/$file.sha256" "$hash  $file" -Encoding ascii
+          "version=$version" >> $env:GITHUB_OUTPUT
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer
+          path: |
+            release/Orbit-Setup-${{ steps.package.outputs.version }}-x64.exe
+            release/Orbit-Setup-${{ steps.package.outputs.version }}-x64.exe.sha256
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
+
+  draft:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: installer
+      - name: Check downloaded artifact and stage an unpublished release
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          file="Orbit-Setup-$VERSION-x64.exe"
+          sha256sum --check "$file.sha256"
+          sha256sum "$file"
+          gh release create "v$VERSION" "$file" "$file.sha256" --draft \
+            --target "$GITHUB_SHA" --title "Orbit $VERSION for Windows" \
+            --notes "Unsigned Windows x64 installer. Review the checksum before publishing."

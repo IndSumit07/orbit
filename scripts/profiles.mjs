@@ -8,6 +8,7 @@ import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { defaults } from '../electron/model.mjs'
 import { chromeExecutable, profileArguments } from '../electron/chrome.mjs'
+import { checkProfileWindows } from './profile-windows.mjs'
 
 const root = await mkdtemp(path.join(tmpdir(), 'orbit-profile-test-'))
 const orbitDir = path.join(root, 'Orbit')
@@ -24,7 +25,13 @@ const saveProfiles = () =>
 const server = createServer((_req, res) => {
   res.writeHead(200, { 'Content-Type': 'text/html' })
   res.end(
-    '<body><script>const key = "orbit-qa"; document.body.textContent = "profile visits " + (localStorage[key] = Number(localStorage[key] || 0) + 1)</script></body>',
+    `<body><script>
+      const seed = new URLSearchParams(location.search).get("seed")
+      if (seed) localStorage.profile = seed
+      document.title = "QA " + localStorage.profile
+      const key = "orbit-qa"
+      document.body.textContent = "profile visits " + (localStorage[key] = Number(localStorage[key] || 0) + 1)
+    </script></body>`,
   )
 })
 let desktop
@@ -133,7 +140,7 @@ try {
     [1, 2],
   ]) {
     const args = profileArguments(
-      { ...workspace.items[index], target: url },
+      [{ ...workspace.items[index], target: url + '?seed=' + encodeURIComponent(workspace.items[index].chromeProfile) }],
       found,
     )
     const { stdout } = await promisify(execFile)(
@@ -157,6 +164,7 @@ try {
   console.log(
     'Chrome verified independent visit counts in two isolated profiles.',
   )
+  await checkProfileWindows(executable, path.join(root, 'BrowserQA'), found, url)
 } finally {
   if (desktop) await desktop.close()
   server.close()

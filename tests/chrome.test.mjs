@@ -68,12 +68,12 @@ test('profile launch validates the folder and preserves URL arguments', () => {
     target: 'https://leetcode.com/problemset/?q=a&b=1#details',
     chromeProfile: 'Profile 1',
   }
-  assert.deepEqual(profileArguments(item(site), [{ id: 'Profile 1' }]), [
+  assert.deepEqual(profileArguments([item(site)], [{ id: 'Profile 1' }]), [
     '--profile-directory=Profile 1',
     site.target,
   ])
   assert.throws(
-    () => profileArguments(site, [{ id: 'Default' }]),
+    () => profileArguments([site], [{ id: 'Default' }]),
     /unavailable/,
   )
   for (const id of [

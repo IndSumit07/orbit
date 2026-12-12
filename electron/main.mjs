@@ -11,7 +11,7 @@ import path from 'node:path'
 import os from 'node:os'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { readFile, writeFile, stat } from 'node:fs/promises'
-import { setTimeout as delay } from 'node:timers/promises'
+import { launchSequence } from './launch-sequence.mjs'
 import { randomUUID } from 'node:crypto'
 import {
   defaults,
@@ -25,7 +25,7 @@ import {
   discover,
   pickApplications,
   fromPath,
-  launchOne,
+  launchBatch,
   activePaths,
   minimizeExisting,
 } from './windows.mjs'
@@ -216,8 +216,6 @@ async function run(list, title, key, isWorkspace) {
   }
   progress('Starting', 0)
   const failures = []
-  let opened = 0,
-    skipped = 0
   try {
     if (isWorkspace && settings().focus)
       await minimizeExisting(enabled).catch(() =>
@@ -226,41 +224,23 @@ async function run(list, title, key, isWorkspace) {
     const running = enabled.some((i) => i.preventDuplicate)
       ? await activePaths().catch(() => new Set())
       : new Set()
-    const seen = new Set(),
-      lib = appLibrary()
-    for (const [n, e] of enabled.entries()) {
-      progress(e.name, n)
-      try {
-        if (e.delay) await delay(e.delay * 1000)
+    const lib = appLibrary()
+    const result = await launchSequence(enabled, {
+      launch: launchBatch,
+      progress,
+      running,
+      resolveApp(e) {
         const app =
           lib.find((i) => i.target === e.target) || pickedIcons.get(e.target)
-        const resolved =
-          e.type === 'website'
-            ? JSON.stringify([e.target, e.chromeProfile])
-            : (app?.appMode
-                ? e.target
-                : app?.resolved || e.target
-              ).toLowerCase()
-        if (
-          e.preventDuplicate &&
-          (seen.has(resolved) || running.has(resolved))
-        ) {
-          skipped++
-          continue
-        }
-        await launchOne(e)
-        seen.add(resolved)
-        opened++
-        store.set(
-          'recentItems',
-          [e.id, ...store.get('recentItems').filter((id) => id !== e.id)].slice(
-            0,
-            35,
-          ),
-        )
-      } catch (err) {
-        failures.push(e.name + ' — ' + err.message)
-      }
+        return (app?.appMode ? e.target : app?.resolved || e.target).toLowerCase()
+      },
+    })
+    failures.push(...result.failures)
+    const { openedIds, skipped } = result
+    const opened = openedIds.length
+    if (opened) {
+      const recent = new Set([...openedIds.slice().reverse(), ...store.get('recentItems')])
+      store.set('recentItems', [...recent].slice(0, 35))
     }
     const time = Date.now()
     if (isWorkspace && (opened || skipped)) {

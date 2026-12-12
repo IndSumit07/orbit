@@ -77,16 +77,24 @@ export async function chromeProfiles() {
   }
 }
 
-export function profileArguments(website, profiles) {
+export function profileArguments(websites, profiles) {
+  const profile = websites[0]?.chromeProfile
   if (
-    !validProfileId(website.chromeProfile) ||
-    !profiles.some((p) => p.id === website.chromeProfile)
+    !validProfileId(profile) ||
+    !profiles.some((p) => p.id === profile)
   )
     throw Error(
       'Chrome profile unavailable. Edit this website and select a current profile.',
     )
   return [
-    '--profile-directory=' + website.chromeProfile,
-    new URL(website.target).href,
+    '--profile-directory=' + profile,
+    ...websites.map((site) => {
+      if (site.type !== 'website' || site.chromeProfile !== profile)
+        throw Error('All tabs must use the same Chrome profile.')
+      const url = new URL(site.target)
+      if (!['http:', 'https:'].includes(url.protocol))
+        throw Error('Use an HTTP or HTTPS website address.')
+      return url.href
+    }),
   ]
 }

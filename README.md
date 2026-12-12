@@ -43,6 +43,8 @@ Use **Automation** in the editor to assign a workspace hotkey or a daily launch 
 
 ## Chrome profiles for websites
 
+Orbit groups websites by Chrome profile when a workspace launches. With one Coding site and three Personal sites, Chrome receives two requests. The three Personal URLs travel together in their saved order. Each group launches at the first matching site. An explicit delay starts a new group so a later site never bypasses a wait. Sites set to Default browser and installed app shortcuts keep their normal launch behaviour.
+
 1. Right-click a workspace and select **Edit workspace**, or press **Ctrl + N**.
 2. Select **Website**, enter the address, and choose a **Chrome profile** by its display name. The folder beside each name helps distinguish similar profiles.
 3. Select **Add website**. Repeat for other sites, then save the workspace.
@@ -83,7 +85,7 @@ npm run dist
 - `test` runs Node’s model and data validation tests.
 - `test:desktop` runs Playwright against the production renderer in an isolated Electron profile. An available desktop session and an available default global hotkey are required. The test opens Orbit, indexes local applications, and launches Node to write a temporary verification file. Screenshots are saved under `test-results`.
 - `node scripts/smoke.mjs --dev` runs the same desktop checks with Vite serving the renderer.
-- `test:profiles` checks profile selection, editing, missing profiles, and same-URL search results. It also uses Chrome with a temporary user data directory to verify two independent profiles on a local test page.
+- `test:profiles` checks profile selection, editing, missing profiles, and same-URL search results. It uses a temporary Chrome data directory and a local test page to verify actual profile and window assignments across three launches.
 - `dist` rebuilds the renderer and creates the x64 NSIS installer in `release`. The complete unpacked application is also available in `release/win-unpacked`. Keep that directory together when running its executable.
 
 To run the desktop checks against the packaged application in PowerShell:
@@ -93,6 +95,10 @@ $env:ORBIT_TEST_EXE = (Resolve-Path 'release/win-unpacked/Orbit.exe').Path
 npm run test:desktop
 Remove-Item Env:ORBIT_TEST_EXE
 ```
+
+## Windows releases
+
+The manual **Build Windows release draft** workflow runs tests and builds the x64 installer from main on Windows. It creates an unpublished release tagged with the version in `package.json` and attaches a SHA-256 file. Review the artifacts and add release notes before publishing. Update the website download version after the release is live.
 
 ## Product website
 
