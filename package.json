@@ -14,6 +14,7 @@
     "dev": "node scripts/dev.mjs",
     "site:dev": "vite website",
     "site:build": "tsc -p website/tsconfig.json && vite build website",
+    "site:test": "node scripts/site-smoke.mjs",
     "site:preview": "vite preview website",
     "build": "tsc --noEmit && vite build",
     "dist": "npm run build && electron-builder --win nsis --x64",

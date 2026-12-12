@@ -100,6 +100,8 @@ The [Orbit site](https://indsumit07.github.io/orbit/) is a standalone React and 
 
 After installing dependencies in the repository root, run `npm run site:dev` and open the local URL ending in `/orbit/`. Use `npm run site:build` for a type-checked production build in `website/dist/` and `npm run site:preview` to serve it locally. GitHub Actions deploys the site when its source changes on main.
 
+With Google Chrome installed, run `npm run site:test` after the production build to check narrow and wide layouts, video playback, workspace previews, navigation, FAQs and download URLs.
+
 The demo video uses footage of Orbit 1.2 on Windows. The site serves Inter locally under the [SIL Open Font License](website/public/fonts/LICENSE.txt).
 
 ## Project layout
