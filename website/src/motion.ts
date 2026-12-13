@@ -38,43 +38,7 @@ export function useMotion() {
       }
       observer.observe(el)
     })
-    const hero = document.querySelector<HTMLElement>('.hero')!
-    const sky = hero.querySelector<HTMLElement>('.sky')!
-    const showcase = hero.querySelector<HTMLElement>('.showcase')!
-    let frame = 0
-    function render() {
-      frame = 0
-      const y = Math.max(0,window.scrollY)
-      const progress = Math.min(1,y / Math.max(1,showcase.offsetTop-105))
-      showcase.style.setProperty('--angle', (1-progress)*7+'deg')
-      showcase.style.setProperty('--zoom', String(.955+.045*progress))
-      sky.style.setProperty('--drift', Math.min(y*.16,160)+'px')
-    }
-    function scroll() {
-      if (!frame && window.scrollY < 2000) frame = requestAnimationFrame(render)
-    }
-    function track(e:PointerEvent) {
-      if(e.pointerType !== 'mouse') return
-      sky.style.setProperty('--mx',String(e.clientX/window.innerWidth-.5))
-      sky.style.setProperty('--my',String(e.clientY/window.innerHeight-.5))
-    }
-    const skyObserver = new IntersectionObserver(([entry])=>{
-      sky.classList.toggle('sleep',!entry.isIntersecting)
-      if(entry.isIntersecting) scroll()
-    })
-    skyObserver.observe(hero)
-    render()
-    window.addEventListener('scroll',scroll,{passive:true})
-    window.addEventListener('resize',scroll)
-    hero.addEventListener('pointermove',track)
-    return () => {
-      observer.disconnect()
-      skyObserver.disconnect()
-      cancelAnimationFrame(frame)
-      window.removeEventListener('scroll',scroll)
-      window.removeEventListener('resize',scroll)
-      hero.removeEventListener('pointermove',track)
-    }
+    return () => observer.disconnect()
   },[enabled])
   function toggle() {
     try { localStorage.setItem('orbit-pause',paused?'no':'yes') } catch {}

@@ -1,5 +1,6 @@
 import { useContext, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
+import { LazyMotion, domAnimation, MotionConfig } from 'framer-motion'
 import {
   ArrowRight, ArrowUpRight, Check, ChevronRight, Clock3, Download, FolderOpen, Github,
   HardDrive, Menu, Moon, Play, Plus, Search, X, Pin, History,
@@ -124,6 +125,10 @@ function LayoutPreview(){
   const [mode,setMode]=useState<keyof typeof arrangements>('Focus')
   const [split,setSplit]=useState(60)
   const [dragging,setDragging]=useState(false)
+  const bounds=useRef<DOMRect | null>(null)
+  const pendingFrame=useRef(0)
+  const desired=useRef(60)
+  useEffect(()=>()=>cancelAnimationFrame(pendingFrame.current),[])
   const clamp=(number:number)=>Math.min(70,Math.max(30,Math.round(number)))
   const apps=['VS Code','GitHub','WhatsApp','Spotify','Chrome']
   return <article className="arrange">
@@ -148,12 +153,21 @@ function LayoutPreview(){
             const value:Record<string,number>={ArrowLeft:split-1,ArrowDown:split-1,ArrowUp:split+1,ArrowRight:split+1,Home:30,End:70}
             if(Object.hasOwn(value,e.key)){e.preventDefault();setSplit(clamp(value[e.key]))}
           }}
-          onPointerDown={e=>{e.currentTarget.focus({preventScroll:true});e.currentTarget.setPointerCapture(e.pointerId);setDragging(true)}}
-          onLostPointerCapture={()=>setDragging(false)}
+          onPointerDown={e=>{
+            bounds.current=e.currentTarget.parentElement!.getBoundingClientRect()
+            e.currentTarget.focus({preventScroll:true})
+            e.currentTarget.setPointerCapture(e.pointerId)
+            setDragging(true)
+          }}
+          onLostPointerCapture={()=>{bounds.current=null;setDragging(false)}}
           onPointerMove={e=>{
-            if (!e.currentTarget.hasPointerCapture(e.pointerId)) return
-            const r=e.currentTarget.parentElement!.getBoundingClientRect()
-            setSplit(clamp(100*(e.clientX-r.left)/r.width))
+            const r=bounds.current
+            if (!r || !e.currentTarget.hasPointerCapture(e.pointerId)) return
+            desired.current=clamp(100*(e.clientX-r.left)/r.width)
+            if (!pendingFrame.current) pendingFrame.current=requestAnimationFrame(()=>{
+              pendingFrame.current=0
+              setSplit(desired.current)
+            })
           }}/>
         <span className="divider-grip" style={{left:split+'%'}}><b>{split}%</b></span>
       </div>
@@ -235,7 +249,9 @@ function App(){
   const {enabled,reduced,toggle}=useMotion()
   const [playing,setPlaying]=useState(false)
   const watch=()=>setPlaying(true)
-  return <Motion.Provider value={enabled}>
+  return <LazyMotion features={domAnimation} strict>
+    <MotionConfig reducedMotion={enabled?'user':'always'}>
+    <Motion.Provider value={enabled}>
     <a className="skip" href="#main">Skip to content</a>
     <Header toggleMotion={toggle} reduced={reduced}/>
     <main id="main">
@@ -258,6 +274,8 @@ function App(){
     </footer>
     {playing && <Demo close={()=>setPlaying(false)}/>}
   </Motion.Provider>
+  </MotionConfig>
+  </LazyMotion>
 }
 
 createRoot(document.getElementById('root')!).render(<App/>)

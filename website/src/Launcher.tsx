@@ -3,7 +3,19 @@ import { ArrowLeft, ArrowUpRight, Check, ChevronRight, FileCode2, Folder, Layout
   MousePointer2, Search, Terminal, Play, SkipBack, SkipForward, Pin } from 'lucide-react'
 import { AppIcon, FolderArt, spaces } from './Workspaces'
 import { Motion } from './motion'
+import { m } from 'framer-motion'
 import './launcher.css'
+
+// Full transform keyframes let Motion run the entrance on the compositor.
+const settle = [.2,.82,.24,1] as const
+const resting = {opacity:1, transform:'translateY(0px) scale(1)'}
+function entrance(enabled:boolean,from:string,delay:number,duration=.4) {
+  return {
+    initial: enabled ? {opacity:0, transform:from} : false as const,
+    animate: resting,
+    transition: enabled ? {duration,delay,ease:settle} : {duration:0},
+  }
+}
 
 function Editor() {
   return <div className="code-screen">
@@ -98,7 +110,8 @@ export function Launcher(){
       else back.current?.focus({preventScroll:true})
     })
   }
-  return <figure className="showcase" aria-label="Interactive preview of Orbit for Windows">
+  return <m.figure className="showcase" aria-label="Interactive preview of Orbit for Windows"
+    {...entrance(motion,'translateY(24px) scale(.985)',.18,.58)}>
     <div className="launcher" ref={shell} onKeyDown={e=>{if(e.key==='Escape' && space)choose(-1)}}
       onFocus={()=>{setManual(true);setCue(false)}}>
       <div className="launcher-bar">
@@ -107,27 +120,37 @@ export function Launcher(){
         {space ? <button ref={back} aria-label="Back to folders" onClick={()=>choose(-1)}>
           <ArrowLeft/> Folders</button> : <small>Try a folder<ChevronRight/></small>}
       </div>
-      {!space ? <div className={'quick-grid'+(cue?' cued':'')}>
+      <div className="scene-stack">
+      {/* Keep the folder icons decoded when the desktop is shown. */}
+      <m.div className={'quick-grid'+(cue && !space?' cued':'')} inert={!!space}
+        initial={false} animate={space?{opacity:0,transform:'translateY(-5px) scale(.985)'}:resting}
+        transition={{duration:motion?(space ? .15 : .23):0,ease:settle}}>
         {spaces.map((s,i)=><button key={s.name} className="quick-folder" aria-label={'Preview '+s.name+' workspace'}
-          style={{'--color':s.color,'--i':i} as CSSProperties} onClick={()=>choose(i)}>
+          style={{'--color':s.color} as CSSProperties} onClick={()=>choose(i)}>
           <FolderArt space={s}/>
           <span>{s.name}<small>{s.apps.length} items</small></span>
           {i===0&&<Pin/>}<ArrowUpRight/>
         </button>)}
-        {cue&&<div className="demo-pointer" aria-hidden="true"><MousePointer2 fill="white"/></div>}
-      </div> :
+        {cue && !space && <div className="demo-pointer" aria-hidden="true"><MousePointer2 fill="white"/></div>}
+      </m.div>
+      {space &&
       <div className="desktop-scene" style={{'--color':space.color} as CSSProperties}>
         {space.apps.slice(0,3).map((app,i)=>
-          <div className="mini-window" key={app} style={{'--i':i} as CSSProperties}>
+          <m.div className="mini-window" key={app}
+            {...entrance(motion,'translateY(26px) scale(.94)',i*.065,.38)}>
             <div className="window-top"><AppIcon name={app}/>{app}<span>− &nbsp; □ &nbsp; ×</span></div>
             <Artwork app={app}/>
-          </div>)}
+          </m.div>)}
       </div>}
+      </div>
       <div className="launcher-status">
         {space ? <>
           <span><i/>{space.name}</span>
           <div className="launch-dock">{space.apps.map((app,i)=>
-            <span key={app} style={{'--i':i} as CSSProperties} title={app}><AppIcon name={app}/></span>)}</div>
+            <m.span key={app} title={app} initial={motion?{y:16,scale:.8,opacity:0}:false}
+              animate={{y:0,scale:1,opacity:1}}
+              transition={motion?{type:'spring',stiffness:380,damping:26,delay:i*.045}:{duration:0}}>
+              <AppIcon name={app}/></m.span>)}</div>
           <span><Check/>{space.apps.length} opened</span>
         </> : <>
           <span><i/>Ready to launch</span>
@@ -135,5 +158,5 @@ export function Launcher(){
         </>}
       </div>
     </div>
-  </figure>
+  </m.figure>
 }

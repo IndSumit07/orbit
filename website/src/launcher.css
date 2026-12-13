@@ -16,13 +16,17 @@
 .launcher-bar button:hover {background:#ffffff1f}
 .launcher-bar svg,.launcher-status svg {width:1.7cqw; height:1.7cqw}
 .quick-grid,.desktop-scene {position:relative; height:48cqw; display:grid; grid-template-columns:repeat(3,1fr); grid-template-rows:1fr 1fr; padding:2.4cqw; gap:1.45cqw}
+.scene-stack {display:grid;isolation:isolate;contain:layout paint}
+.scene-stack>div {grid-area:1 / 1}
+.quick-grid[inert] {visibility:hidden;transition:visibility 0s .15s}
+.desktop-scene {animation:scene-in .17s ease-out}
+@keyframes scene-in {from{opacity:0}}
 .quick-folder {
   display:flex; align-items:center; justify-content:center; flex-direction:column;
   position:relative; border-radius:2cqw; font-weight:600; letter-spacing:-.025em; gap:1cqw;
   background:radial-gradient(ellipse at 44% 3%,color-mix(in srgb,var(--color) 11%,transparent),transparent 82%),#202126;
   box-shadow:inset 0 0 0 1px #ffffff10,inset 0 1px #ffffff0a;
-  transition:transform .35s,box-shadow .35s;
-  animation:folder-in .62s var(--ease) backwards; animation-delay:calc(var(--i)*50ms)
+  transition:transform .22s var(--ease);
 }
 .quick-folder:hover,.quick-folder:focus-visible {
   transform:translateY(-.3cqw);box-shadow:inset 0 0 0 1px var(--color),0 1cqw 2cqw #0003;
@@ -32,7 +36,7 @@
 .quick-folder>svg:first-of-type {left:1.5cqw}
 .quick-folder>svg:last-of-type {left:auto;right:1.5cqw; opacity:0; transition:.3s}
 .quick-folder:is(:hover,:focus-visible)>svg:last-of-type {opacity:1}
-.quick-folder .folder {width:14.5cqw; margin:0; scale:1; filter:drop-shadow(0 .9cqw .9cqw #0004); animation:none}
+.quick-folder .folder {width:14.5cqw; margin:0; scale:1; filter:none; animation:none}
 .quick-folder .folder-back,.quick-folder .folder-front {border-radius:1.2cqw}
 .quick-folder .folder-front {border-radius:.7cqw .7cqw 1.2cqw 1.2cqw}
 .quick-folder .folder-front svg {width:2.6cqw;height:2.6cqw}
@@ -48,9 +52,7 @@
 .launcher-status button:hover {color:white}
 .launch-dock {position:absolute;left:50%; translate:-50% 0;gap:1cqw}
 .launch-dock .app-icon {width:3.6cqw; height:3.6cqw; border-radius:.9cqw}
-.launch-dock>span {animation:dock-in .64s var(--spring) backwards;animation-delay:calc(.12s * var(--i))}
 .launcher-status button:focus-visible {outline-offset:-2px}
-@keyframes dock-in {from {transform:scale(.6) translateY(150%); opacity:0}}
 @keyframes folder-in {from {opacity:0;transform:translateY(1.6cqw) scale(.96)}}
 .demo-pointer {position:absolute;left:21%;top:29%;z-index:3;pointer-events:none;animation:demo-click 1.45s both}
 .demo-pointer svg {width:3.5cqw;height:3.5cqw;stroke:#211938;filter:drop-shadow(0 .1cqw .4cqw #0006)}
@@ -64,21 +66,20 @@
 }
 @keyframes press-folder {
   62% {transform:scale(1)}
-  76% {transform:scale(.94);box-shadow:inset 0 0 0 .2cqw var(--color)}
-  100% {transform:scale(1.04); box-shadow:0 0 6cqw #9f70ff3d,inset 0 0 0 .18cqw var(--color)}
+  76% {transform:scale(.96)}
+  100% {transform:scale(1.015)}
 }
 .desktop-scene {grid-template-columns:1.55fr 1fr; padding:1.45cqw; gap:.9cqw; background:radial-gradient(ellipse at top left,color-mix(in srgb,var(--color) 32%,transparent),transparent),#14131c}
 .mini-window {
   border-radius:1.22cqw; background:#13141e; overflow:hidden; min-height:0;
   display:flex; flex-direction:column; border:1px solid #ffffff26;
-  box-shadow:0 .5cqw 2cqw #0003; animation:place .7s var(--ease) backwards;
-  animation-delay:calc(var(--i) * .13s)
+  box-shadow:0 .5cqw 2cqw #0003;
 }
 .mini-window:first-child {grid-row:span 2}
 .window-top {height:4cqw;flex:none;background:#ffffff09;border-bottom:1px solid #ffffff0b;gap:.76cqw;font-size:1.5cqw;padding:0 1.4cqw}
 .window-top>span:last-child {margin-left:auto;color:#a09eb1}
 .window-top .app-icon {height:2cqw;width:2cqw;border-radius:.42cqw}
-@keyframes place {from {opacity:0;transform:translateY(12cqw) scale(.68);filter:blur(5px)}}
+@keyframes place {from {opacity:0;transform:translateY(14px) scale(.96)}}
 .code-screen {display:flex;height:100%;background:linear-gradient(135deg,#151925,#11131b)}
 .code-screen aside {display:flex;flex-direction:column;align-items:center;gap:2.6cqw; padding:1.6cqw; color:#888ba2; border-right:1px solid var(--line)}
 .code-screen aside svg {width:2.25cqw;height:2.25cqw}

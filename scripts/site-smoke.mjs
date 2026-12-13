@@ -93,11 +93,11 @@ try {
   await page.locator('.launcher').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}))
   await page.locator('.desktop-scene').waitFor({timeout:6500})
   assert.equal(await page.locator('.launch-dock .app-icon').count(),5)
-  await page.locator('.quick-grid').waitFor({timeout:7500})
+  await page.locator('.quick-grid:not([inert])').waitFor({timeout:7500})
   await button('Preview Coding workspace').click()
   await button('Back to folders').waitFor()
   await page.keyboard.press('Escape')
-  await page.locator('.quick-grid').waitFor({timeout:3000})
+  await page.locator('.quick-grid:not([inert])').waitFor({timeout:3000})
   assert.deepEqual(errors, [])
   console.log('Orbit website passed layout, video, workspace, FAQ and download checks.')
 } finally {

@@ -1,4 +1,5 @@
-import { useContext, useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useContext, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { m } from 'framer-motion'
 import { Motion } from './motion'
 import {
   ArrowUpRight, Check, Code2, FileText, Folder, Gamepad2, Music2,
@@ -55,7 +56,7 @@ function Preview({space}: {space: typeof spaces[number]}) {
   const stage=useRef<HTMLDivElement>(null)
   const running = count >= 0 && count < apps.length
   const complete = count === apps.length
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!running) return
     if (!motion) { setCount(apps.length); return }
     const panel=stage.current!
@@ -69,16 +70,17 @@ function Preview({space}: {space: typeof spaces[number]}) {
       {transform:'translate('+x*.65+'px,'+(y*.65-52)+'px) scale(1.35) rotate(-9deg)',opacity:1,offset:.32},
       {transform:'translate(0,0) scale(1)'}
     ],{duration:410,easing:'cubic-bezier(.24,.68,.3,1)'})
-    const timer = window.setTimeout(()=>setCount(c=>c+1), 420)
-    return () => { window.clearTimeout(timer); flight.cancel() }
+    flight.onfinish=()=>setCount(c=>c+1)
+    return () => { flight.onfinish=null; flight.cancel() }
   },[count, running, motion, apps])
 
   return <div className="stage" ref={stage} style={{'--color':color} as CSSProperties}>
-    <div className="sample-folder">
+    <m.div className="sample-folder" initial={motion?{opacity:0,scale:.95,y:10}:false}
+      animate={{opacity:1,scale:1,y:0}} transition={motion?{type:'spring',stiffness:310,damping:27}:{duration:0}}>
       <FolderArt space={space} running={running}/>
       <h3>{name}</h3>
       <p>{apps.length} items</p>
-    </div>
+    </m.div>
     <div className="sequence">
       <ul>{apps.map((app,i)=><li key={app} className={count===i?'flying':count>i?'landed':''}>
         <AppIcon name={app}/>{app}
