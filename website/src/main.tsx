@@ -14,7 +14,7 @@ import { Motion, useMotion } from './motion'
 import './motion.css'
 
 const repo='https://github.com/IndSumit07/orbit'
-const version='1.3.0'
+const version='1.3.1'
 const release=repo+'/releases/tag/v'+version
 const download=repo+'/releases/download/v'+version+'/Orbit-Setup-'+version+'-x64.exe'
 
@@ -135,7 +135,7 @@ function LayoutPreview(){
     <div>
       <span className="kicker">New in {version}</span>
       <h3>Give each window a place.</h3>
-      <p>Try a preset, then drag the divider to make room for your editor. Save the layout in Orbit and leave the rest maximized behind it.</p>
+      <p>Drag the divider to give your editor more room. Orbit starts other apps while it arranges your windows. Apps that can’t be resized open normally.</p>
       <div role="group" aria-label="Preview a window layout">
         {(Object.keys(arrangements) as Array<keyof typeof arrangements>).map(name=>
           <button key={name} aria-pressed={mode===name} onClick={()=>{setMode(name);setSplit(arrangements[name][0][2])}}>{name}</button>)}
@@ -224,7 +224,8 @@ const questions = [
   ['How do I get started?',<>Install Orbit on a Windows x64 PC. Press <strong>Ctrl + Shift + Space</strong>, choose New workspace, then add apps, websites or files. Save the workspace and click its folder to launch everything inside.</>],
   ['Is Orbit free to use?',<>Yes. The Windows app is free to download and use without an account or subscription. You can also <a href={repo}>browse the source on GitHub</a>.</>],
   ['Why might Windows show a warning?',<>Orbit {version} is unsigned. Windows may show an unknown publisher warning. Download the installer from the <a href={release}>official GitHub release</a> and compare its SHA-256 checksum to the published value before installing. If they differ, do not run it.</>],
-  ['How do I update my existing workspaces?',<>Quit Orbit from the tray and run the latest installer on the same Windows account. Your workspaces and Chrome profile assignments carry over automatically. Layouts stay off until you choose one.</>],
+  ['How do I update my existing workspaces?',<>Quit Orbit from the tray and run the latest installer on the same Windows account. Your workspaces, saved layouts and Chrome profile assignments carry over automatically.</>],
+  ['Why is an app greyed out in Layout?',<>Orbit skips fixed-size windows, installed browser shortcuts and apps it couldn’t arrange reliably. They still launch. For a shortcut like YouTube, add the website with your preferred Chrome profile to tile it. If an app needs more room, widen its zone. Use <strong>Recheck</strong> to retry after an app update.</>],
   ['Can I tile just three windows?',<>Yes. Edit a workspace, open Layout and choose Focus. Pick three apps or sites in the numbered menus and keep “Maximize other apps and websites” on. Each tiled site gets its own window. Layouts use the primary display. Some apps restrict resizing. <a href={repo+'#window-layouts'}>See the layout guide</a>.</>],
   ['Can I use a browser other than Chrome?',<>Yes. Use Default browser for a site to follow your Windows settings. Per-site profile selection is available for locally installed Google Chrome. You can change the selection by editing the website in its workspace.</>],
   ['How do I pin or unpin a workspace?',<>Right-click the folder and choose Pin workspace or Unpin workspace. You can pin more than one folder. Open the Pinned tab to see them together.</>],

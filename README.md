@@ -8,11 +8,11 @@ Orbit is a Windows workspace launcher. Press **Ctrl + Shift + Space**, choose a 
 
 ## Install
 
-[Download Orbit 1.3.0 for Windows x64](https://github.com/IndSumit07/orbit/releases/download/v1.3.0/Orbit-Setup-1.3.0-x64.exe) · [Release notes and SHA-256 checksum](https://github.com/IndSumit07/orbit/releases/tag/v1.3.0)
+[Download Orbit 1.3.1 for Windows x64](https://github.com/IndSumit07/orbit/releases/download/v1.3.1/Orbit-Setup-1.3.1-x64.exe) · [Release notes and SHA-256 checksum](https://github.com/IndSumit07/orbit/releases/tag/v1.3.1)
 
-The installer is unsigned, so Windows may show a publisher warning. Compare the file's SHA-256 hash with the one on the release page before running it. In PowerShell, from your download folder, run `Get-FileHash .\Orbit-Setup-1.3.0-x64.exe`.
+The installer is unsigned, so Windows may show a publisher warning. Compare the file's SHA-256 hash with the one on the release page before running it. In PowerShell, from your download folder, run `Get-FileHash .\Orbit-Setup-1.3.1-x64.exe`.
 
-Run **Orbit-Setup-1.3.0-x64.exe** on a 64-bit Windows PC. The installer supports per-user installation. Launch **Orbit** from Start. On the first scan, Orbit matches starter entries to installed desktop apps, Windows shortcuts, and Store apps. This applies to existing 1.0 starter folders as well. Items without a match keep their original website. Custom website addresses and scheduled workspaces keep their configured destinations.
+Run **Orbit-Setup-1.3.1-x64.exe** on a 64-bit Windows PC. The installer supports per-user installation. Launch **Orbit** from Start. On the first scan, Orbit matches starter entries to installed desktop apps, Windows shortcuts, and Store apps. This applies to existing 1.0 starter folders as well. Items without a match keep their original website. Custom website addresses and scheduled workspaces keep their configured destinations.
 
 Orbit starts in dark mode. Open **Settings → Appearance** for light mode, the Windows system theme, accent colors, folder size, grid density, transparency, and reduced motion. Windows 11 build 22621 and later can use native acrylic. Other supported Windows builds use the layered renderer background. This release is unsigned.
 
@@ -48,9 +48,11 @@ Use **Automation** in the editor to assign a workspace hotkey or a daily launch 
 3. For a custom arrangement, start from any preset or **Custom**. Select a zone and use **Split right** or **Split below**. Drag dividers or focus them and press arrow keys. The undo button reverses the last change in this editing session.
 4. Give the layout a name. **New layout** copies the current arrangement so you can save alternatives. Choose the active one from the menu and save the workspace. **Off** keeps your saved layouts and restores normal launching. Each workspace holds up to 16 layouts of up to 12 zones.
 
-Orbit uses the primary display's work area. Each tiled site gets its own browser window. Unassigned sites with the same explicit Chrome profile still open together between delays. For reliable placement, select a Chrome profile or use a supported default browser (Chrome, Edge, Brave, Vivaldi or Firefox). Apps receive their launch requests in sequence. Orbit waits briefly for each requested window before placing it.
+Orbit uses the primary display's work area. Each tiled site gets its own browser window. Unassigned sites with the same explicit Chrome profile still open together between delays. For reliable placement, select a Chrome profile or use a supported default browser (Chrome, Edge, Brave, Vivaldi or Firefox). Orbit can launch the next app while Windows arranges an earlier one. Requests for the same executable or Store app wait for the preceding placement to prevent window mix-ups. Your configured delays still apply.
 
-Files, folders, disabled items and apps skipped by duplicate prevention are never arranged. Fixed-size, elevated, slow-starting or background apps may ignore placement. Orbit reports placement issues in **Settings → Activity** and continues opening the remaining items. Existing workspaces keep their usual behavior until you choose a layout.
+**Greyed-out options** still launch normally when enabled. Orbit skips known launchers, fixed-size windows and installed browser shortcuts when assigning zones or maximizing other windows. To tile an installed web app such as YouTube, add its website with the desired Chrome profile. Files, folders, disabled items and apps skipped by duplicate prevention are never arranged.
+
+**Recheck** clears placement history for the workspace's apps on this PC and inspects open windows again. Orbit also checks apps as they start, so it can learn about minimum sizes and windows it cannot identify in advance. Try a larger zone when prompted. Two consecutive missed or blocked placements disable that app for layouts. A previous 1.3.0 placement failure can also disable an app when its name identifies a single target. Check **Settings → Activity** for details. Saved layouts keep their assignments and skip incompatible placements at launch.
 
 ## Chrome profiles for websites
 
@@ -75,7 +77,7 @@ Orbit reads profile names from the standard Google Chrome installation on the cu
 
 ## Develop and build
 
-Use Windows x64, Node.js 22.12 or newer, and npm. The lockfile pins dependencies. The first installation needs internet access for npm dependencies and the matching Electron runtime. The first distribution build may download Windows installer tools.
+Use Windows x64, Node.js 22.12 or newer, and npm. The Windows build compiles the window helper with the .NET Framework 4.x C# compiler under Microsoft.NET/Framework64. The lockfile pins dependencies. The first installation needs internet access for npm dependencies and the matching Electron runtime. The first distribution build may download Windows installer tools.
 
 ```powershell
 npm ci
@@ -98,7 +100,7 @@ npm run dist
 - `test:desktop` runs Playwright against the production renderer in an isolated Electron profile. An available desktop session and an available default global hotkey are required. The test opens Orbit, indexes local applications, and launches Node to write a temporary verification file. Screenshots are saved under `test-results`.
 - `node scripts/smoke.mjs --dev` runs the same desktop checks with Vite serving the renderer.
 - `test:profiles` checks profile selection, editing, missing profiles, and same-URL search results. It uses a temporary Chrome data directory and a local test page to verify profile and window assignments with and without a layout.
-- `test:layouts` edits and saves two layouts, launches a test desktop app and isolated Chrome windows, and checks window positions and maximization on the primary display.
+- `test:layouts` checks disabled assignments and Recheck, edits and saves two layouts, launches a test desktop app and isolated Chrome windows, and checks window positions and maximization. With a packaged build it also tests a live fixed-size window.
 - `dist` rebuilds the renderer and creates the x64 NSIS installer in `release`. The complete unpacked application is also available in `release/win-unpacked`. Keep that directory together when running its executable.
 
 To run the desktop checks against the packaged application in PowerShell:
@@ -131,6 +133,7 @@ The demo video uses footage of Orbit 1.2 on Windows. The site serves Inter local
 | --- | --- |
 | `src/` | React and TypeScript launcher, editor, app picker, preferences, visual components, and Zustand store |
 | `electron/main.mjs` | Window lifecycle, validated IPC, launch orchestration, scheduling, and data transfer |
+| `electron/Layout.cs`, `electron/placement.mjs`, `electron/layout-support.mjs` | Window detection, concurrent placement and local compatibility checks |
 | `electron/preload.cjs` | Sandboxed renderer bridge with individually exposed operations |
 | `electron/windows.mjs`, `electron/*.ps1` | Local application discovery, icon extraction, process checks, focus mode, and native launching |
 | `electron/model.mjs` | Data validation, starter workspaces, and import format |
