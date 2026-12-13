@@ -77,7 +77,7 @@ export async function chromeProfiles() {
   }
 }
 
-export function profileArguments(websites, profiles) {
+export function profileArguments(websites, profiles, newWindow = false) {
   const profile = websites[0]?.chromeProfile
   if (
     !validProfileId(profile) ||
@@ -88,6 +88,7 @@ export function profileArguments(websites, profiles) {
     )
   return [
     '--profile-directory=' + profile,
+    ...(newWindow ? ['--new-window'] : []),
     ...websites.map((site) => {
       if (site.type !== 'website' || site.chromeProfile !== profile)
         throw Error('All tabs must use the same Chrome profile.')

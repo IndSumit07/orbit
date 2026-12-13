@@ -15,7 +15,11 @@ export type Item = {
   appMode?: boolean
   chromeProfile?: string
 }
+export type Zone = { x: number; y: number; w: number; h: number; itemId: string }
+export type Layout = { name: string; zones: Zone[]; maximize: boolean }
 export type Workspace = {
+  layouts?: Layout[]
+  activeLayout?: number
   id: string
   name: string
   color: string

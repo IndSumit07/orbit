@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import path from 'node:path'
 import { validProfileId } from './chrome.mjs'
+import { validateLayouts, copyWorkspace } from './layouts.mjs'
 export const colors = [
   'violet',
   'blue',
@@ -192,6 +193,7 @@ export function workspace(input) {
     glyph: glyphs.includes(input.glyph) ? input.glyph : 'folder',
     pinned: input.pinned === true,
     items,
+    ...validateLayouts(input, items),
     shortcut: input.shortcut ? validateShortcut(input.shortcut) : '',
     schedule,
   }
@@ -233,14 +235,7 @@ export function parseBackup(raw) {
     'Choose an Orbit version 1 workspace export.',
   )
   return raw.workspaces.map((rawWorkspace) => {
-    const w = workspace(rawWorkspace)
-    return {
-      ...w,
-      id: randomUUID(),
-      items: w.items.map((i) => ({ ...i, id: randomUUID() })),
-      shortcut: '',
-      schedule: '',
-    }
+    return copyWorkspace(workspace(rawWorkspace))
   })
 }
 export function starters() {

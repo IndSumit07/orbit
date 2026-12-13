@@ -31,6 +31,7 @@ import {
 } from './types'
 import { action, report, useOrbit } from './store'
 import { matchApp } from './search'
+import LayoutEditor from './LayoutEditor'
 
 function websiteUrl(value: string) {
   const address = value.trim()
@@ -187,7 +188,11 @@ export default function Editor({
       items: v.items.map((i) => (i.id === id ? { ...i, ...data } : i)),
     }))
   const remove = (id: string) =>
-    setW((v) => ({ ...v, items: v.items.filter((i) => i.id !== id) }))
+    setW((v) => ({
+      ...v, items: v.items.filter((i) => i.id !== id),
+      layouts: v.layouts?.map(l => ({ ...l, zones: l.zones.map(z =>
+        z.itemId === id ? { ...z, itemId: '' } : z) })),
+    }))
   const append = (items: Item[]) =>
     setW((v) => ({
       ...v,
@@ -300,7 +305,7 @@ export default function Editor({
         </aside>
         <div className="editor-main">
           <div className="inner-tabs">
-            {['Workspace', 'App library', 'Automation'].map((t) => (
+            {['Workspace', 'App library', 'Layout', 'Automation'].map((t) => (
               <button
                 key={t}
                 className={tab === t ? 'chosen' : ''}
@@ -312,6 +317,7 @@ export default function Editor({
           </div>
           <div
             className="editor-content scroll"
+            key={tab}
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => void drop(e)}
           >
@@ -672,6 +678,7 @@ export default function Editor({
                 )}
               </>
             )}
+            {tab === 'Layout' && <LayoutEditor workspace={w} patch={patch} />}
             {tab === 'Automation' && (
               <>
                 <label className="field">

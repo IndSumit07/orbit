@@ -201,14 +201,33 @@ function start(command, args, cwd) {
     })
   })
 }
-export async function launchBatch(raw) {
+export async function windowTarget(e) {
+  if (e.type === 'store') return {store:e.target, reuse:true}
+  let executable = e.target
+  if (e.type === 'website') {
+    executable = e.chromeProfile ? await chromeExecutable() :
+      (await app.getApplicationInfoForProtocol(new URL(e.target).protocol)).path
+    if (!/^(chrome|msedge|brave|vivaldi|firefox)\.exe$/i.test(path.basename(executable)))
+      return null
+  } else if (e.type === 'shortcut') {
+    executable = shell.readShortcutLink(e.target).target
+    executable = executable.replace(/(chrome|msedge)_proxy\.exe$/i, '$1.exe')
+  }
+  if (!localPath(executable) || !/\.exe$/i.test(executable) ||
+      /^explorer\.exe$/i.test(path.basename(executable))) return null
+  return { path:executable, reuse:!(/^(chrome|msedge|brave|vivaldi|firefox)\.exe$/i.test(path.basename(executable))) }
+}
+export async function launchBatch(raw, browser) {
   const entries = raw.map(item)
   const e = entries[0]
   if (e.chromeProfile) {
     const executable = await chromeExecutable()
-    return start(executable, profileArguments(entries, await chromeProfiles()))
+    const args = profileArguments(entries, await chromeProfiles(), Boolean(browser))
+    return start(executable, args)
   }
   if (entries.length !== 1) throw Error('Only Chrome websites can launch together.')
+  if (e.type === 'website' && browser)
+    return start(browser, [/firefox\.exe$/i.test(browser) ? '-new-window' : '--new-window', new URL(e.target).href])
   if (e.type === 'website') return shell.openExternal(e.target)
   if (e.type === 'store')
     return start(path.join(winDir, 'explorer.exe'), [

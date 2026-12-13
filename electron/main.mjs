@@ -12,7 +12,8 @@ import os from 'node:os'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { readFile, writeFile, stat } from 'node:fs/promises'
 import { launchSequence } from './launch-sequence.mjs'
-import { randomUUID } from 'node:crypto'
+import { copyWorkspace, layoutPlan } from './layouts.mjs'
+import { placementWorker } from './placement.mjs'
 import {
   defaults,
   workspace,
@@ -26,6 +27,7 @@ import {
   pickApplications,
   fromPath,
   launchBatch,
+  windowTarget,
   activePaths,
   minimizeExisting,
 } from './windows.mjs'
@@ -204,11 +206,16 @@ function getItem(id) {
   if (!found) throw Error('Item no longer exists.')
   return found
 }
-async function run(list, title, key, isWorkspace) {
+let arranging = false
+async function run(list, title, key, isWorkspace, plan = new Map()) {
   if (active.has(key)) throw Error('This launch is already in progress.')
+  if (arranging || (plan.size && active.size))
+    throw Error('Wait for the current launch to finish before arranging windows.')
   const enabled = list.filter((i) => i.enabled)
   if (!enabled.length) throw Error('Enable at least one item to launch.')
   active.add(key)
+  arranging = plan.size > 0
+  let worker
   const progress = (label, n) => {
     events = events.filter((x) => x.key !== key)
     events.push({ key, title, label, n, total: enabled.length })
@@ -226,7 +233,24 @@ async function run(list, title, key, isWorkspace) {
       : new Set()
     const lib = appLibrary()
     const result = await launchSequence(enabled, {
-      launch: launchBatch,
+      plan,
+      async launch(batch) {
+        const first = batch[0]
+        const placement = plan.get(first.id)
+        if (!placement) {
+          // Keep normal-size tabs separate from any newly tiled browser window.
+          const separate = plan.size && first.type === 'website' &&
+            enabled.some(i => i.type === 'website' && plan.has(i.id))
+          const browser = separate && await windowTarget(first).catch(() => null)
+          return launchBatch(batch, browser?.path)
+        }
+        const target = await windowTarget(first).catch(() => null)
+        if (target) worker ??= placementWorker()
+        const ready = target && await worker.capture()
+        await launchBatch(batch, first.type === 'website' && target?.path)
+        if (!ready || !(await worker.place(target, placement)))
+          failures.push(first.name + ' opened, but Windows could not apply its layout.')
+      },
       progress,
       running,
       resolveApp(e) {
@@ -235,6 +259,10 @@ async function run(list, title, key, isWorkspace) {
         return (app?.appMode ? e.target : app?.resolved || e.target).toLowerCase()
       },
     })
+    if (worker) {
+      await worker.finish()
+      worker = undefined
+    }
     failures.push(...result.failures)
     const { openedIds, skipped } = result
     const opened = openedIds.length
@@ -257,6 +285,8 @@ async function run(list, title, key, isWorkspace) {
     if (!failures.length && settings().hideAfter) hide()
     return entry
   } finally {
+    if (worker) await worker.finish()
+    arranging = false
     active.delete(key)
     events = events.filter((x) => x.key !== key)
     emit('progress', events)
@@ -271,7 +301,7 @@ async function waitForStarterApps(items) {
 const runWorkspace = async (id) => {
   await waitForStarterApps(getW(id).items)
   const w = getW(id)
-  return run(w.items, w.name, id, true)
+  return run(w.items, w.name, id, true, layoutPlan(w))
 }
 function externalLaunch(id) {
   Promise.resolve()
@@ -347,13 +377,9 @@ const handlers = {
     saveWs([
       ...ws(),
       {
-        ...w,
-        id: randomUUID(),
+        ...copyWorkspace(w),
         name: w.name.slice(0, 57) + ' copy',
         pinned: false,
-        schedule: '',
-        shortcut: '',
-        items: w.items.map((i) => ({ ...i, id: randomUUID() })),
       },
     ])
   },

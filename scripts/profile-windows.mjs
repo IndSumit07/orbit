@@ -7,19 +7,20 @@ import { setTimeout as wait } from 'node:timers/promises'
 import { chromium } from 'playwright-core'
 import { profileArguments } from '../electron/chrome.mjs'
 import { launchSequence } from '../electron/launch-sequence.mjs'
+import { placementWorker } from '../electron/placement.mjs'
 
 // A real, isolated Chrome instance. Only the test browser exposes a temporary
 // loopback debugging endpoint. Orbit itself never needs debugging access.
 export async function checkProfileWindows(executable, dir, profiles, origin) {
   let session, browser
-  const launch = async (sites) => {
+  const launch = async (sites, separate = false) => {
     const args = [
       '--user-data-dir=' + dir,
       '--no-first-run',
       '--no-default-browser-check',
       '--disable-background-networking',
       '--remote-debugging-port=0',
-      ...profileArguments(sites, profiles),
+      ...profileArguments(sites, profiles, separate),
     ]
     const child = spawn(executable, args, { stdio: 'ignore' })
     await once(child, 'spawn')
@@ -77,6 +78,45 @@ export async function checkProfileWindows(executable, dir, profiles, origin) {
       assert.equal(new Set(windows.values()).size, 2)
       console.log('Chrome round ' + (round + 1) + ' verified ' + pages.length + ' tabs across two profile windows.')
     }
+    const worker = placementWorker()
+    try {
+      const group = [1,2,1,1].map((n,i)=>({
+        id:'layout'+i, name:'Layout '+i, type:'website', chromeProfile:'Profile '+n,
+        target:origin+'layout/'+i,
+      }))
+      const plan = new Map([
+        ['layout0',{x:0,y:0,w:500,h:1000}],
+        ['layout1',{x:500,y:0,w:500,h:1000}],
+        ['layout2','maximize'],['layout3','maximize'],
+      ])
+      const result = await launchSequence(group, {
+        plan, running:new Set(), progress(){},
+        async launch(sites) {
+          assert.ok(await worker.capture())
+          await launch(sites,true)
+          assert.ok(await worker.place({path:executable,reuse:false},plan.get(sites[0].id)))
+        },
+      })
+      assert.deepEqual(result.failures,[])
+      let targets
+      for (let n=0;n<100;n++) {
+        const {targetInfos} = await session.send('Target.getTargets')
+        targets=group.map(g=>targetInfos.find(t=>t.url===g.target))
+        if (targets.every(t=>t?.title.startsWith('QA '))) break
+        await wait(100)
+      }
+      const ids=[]
+      for (const [i,target] of targets.entries()) {
+        assert.equal(target.title,'QA '+group[i].chromeProfile)
+        const {windowId,bounds}=await session.send('Browser.getWindowForTarget',{targetId:target.targetId})
+        assert.ok(![...windows.values()].includes(windowId))
+        assert.equal(bounds.windowState,i<2?'normal':'maximized')
+        ids.push(windowId)
+      }
+      assert.equal(new Set(ids).size,3)
+      assert.equal(ids[2],ids[3])
+      console.log('Verified both profile identities, separate tiles and grouped maximized tabs alongside existing windows.')
+    } finally { await worker.finish() }
   } finally {
     if (session) await session.send('Browser.close').catch(() => {})
     if (browser) await browser.close()

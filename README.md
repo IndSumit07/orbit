@@ -41,9 +41,20 @@ In **Launch sequence**, drag an item by its handle to change its order. Its sett
 
 Use **Automation** in the editor to assign a workspace hotkey or a daily launch time. Scheduled launches run while Orbit is running and the PC is awake. The shortcut settings report conflicts and preserve the previous binding when a replacement fails.
 
+## Window layouts
+
+1. Edit a workspace, add apps and websites, then open **Layout**. Choose **Focus** for a large left window and two stacked windows on the right. Split, Stack, Columns and Grid are also available.
+2. Use the numbered menus to pick any three items for Focus. Choosing an item that already has a zone swaps assignments. Choose **Empty** to leave space free. **Maximize other apps and websites** opens the remaining supported windows behind the tiles. Turn it off to leave their sizing to the apps.
+3. For a custom arrangement, start from any preset or **Custom**. Select a zone and use **Split right** or **Split below**. Drag dividers or focus them and press arrow keys. The undo button reverses the last change in this editing session.
+4. Give the layout a name. **New layout** copies the current arrangement so you can save alternatives. Choose the active one from the menu and save the workspace. **Off** keeps your saved layouts and restores normal launching. Each workspace holds up to 16 layouts of up to 12 zones.
+
+Orbit uses the primary display's work area. Each tiled site gets its own browser window. Unassigned sites with the same explicit Chrome profile still open together between delays. For reliable placement, select a Chrome profile or use a supported default browser (Chrome, Edge, Brave, Vivaldi or Firefox). Apps receive their launch requests in sequence. Orbit waits briefly for each requested window before placing it.
+
+Files, folders, disabled items and apps skipped by duplicate prevention are never arranged. Fixed-size, elevated, slow-starting or background apps may ignore placement. Orbit reports placement issues in **Settings → Activity** and continues opening the remaining items. Existing workspaces keep their usual behavior until you choose a layout.
+
 ## Chrome profiles for websites
 
-Orbit groups websites by Chrome profile when a workspace launches. With one Coding site and three Personal sites, Chrome receives two requests. The three Personal URLs travel together in their saved order. Each group launches at the first matching site. An explicit delay starts a new group so a later site never bypasses a wait. Sites set to Default browser and installed app shortcuts keep their normal launch behaviour.
+Orbit groups untiled websites by Chrome profile when a workspace launches. With one Coding site and three Personal sites, Chrome receives two requests. The three Personal URLs travel together in their saved order. Each group launches at the first matching site. An explicit delay starts a new group so a later site never bypasses a wait. Sites set to Default browser and installed app shortcuts launch individually.
 
 1. Right-click a workspace and select **Edit workspace**, or press **Ctrl + N**.
 2. Select **Website**, enter the address, and choose a **Chrome profile** by its display name. The folder beside each name helps distinguish similar profiles.
@@ -78,6 +89,7 @@ npm run build
 npm test
 npm run test:desktop
 npm run test:profiles
+npm run test:layouts
 npm run dist
 ```
 
@@ -85,7 +97,8 @@ npm run dist
 - `test` runs Node’s model and data validation tests.
 - `test:desktop` runs Playwright against the production renderer in an isolated Electron profile. An available desktop session and an available default global hotkey are required. The test opens Orbit, indexes local applications, and launches Node to write a temporary verification file. Screenshots are saved under `test-results`.
 - `node scripts/smoke.mjs --dev` runs the same desktop checks with Vite serving the renderer.
-- `test:profiles` checks profile selection, editing, missing profiles, and same-URL search results. It uses a temporary Chrome data directory and a local test page to verify actual profile and window assignments across three launches.
+- `test:profiles` checks profile selection, editing, missing profiles, and same-URL search results. It uses a temporary Chrome data directory and a local test page to verify profile and window assignments with and without a layout.
+- `test:layouts` edits and saves two layouts, launches a test desktop app and isolated Chrome windows, and checks window positions and maximization on the primary display.
 - `dist` rebuilds the renderer and creates the x64 NSIS installer in `release`. The complete unpacked application is also available in `release/win-unpacked`. Keep that directory together when running its executable.
 
 To run the desktop checks against the packaged application in PowerShell:
