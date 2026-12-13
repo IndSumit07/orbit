@@ -10,7 +10,7 @@ import { Workspaces, AppIcon } from './Workspaces'
 import './site.css'
 
 const repo='https://github.com/IndSumit07/orbit'
-const version='1.2.1'
+const version='1.3.0'
 const release=repo+'/releases/tag/v'+version
 const download=repo+'/releases/download/v'+version+'/Orbit-Setup-'+version+'-x64.exe'
 
@@ -77,7 +77,7 @@ function Hero({play}:{play:()=>void}){
         <span/> What's new in Orbit {version} <ChevronRight size={14}/>
       </a>
       <h1 id="headline">Your workspace,<br/><em>one click away.</em></h1>
-      <p>Launch your apps, websites, files and folders together with a single click on Windows.</p>
+        <p>Launch your apps, websites, files and folders with one click. Arrange windows the way you like on Windows.</p>
       <div className="actions">
         <DownloadButton/>
         <button className="button secondary" onClick={play}><Play fill="currentColor"/>Watch demo</button>
@@ -102,12 +102,43 @@ const features = [
   [HardDrive,'Keep your data local','Workspaces live on your PC. Export them as JSON for a backup or import them on another machine.'],
 ] as const
 
+const arrangements = {
+  Split: [[0,0,50,100],[50,0,50,100]],
+  Focus: [[0,0,60,100],[60,0,40,50],[60,50,40,50]],
+  Grid: [[0,0,50,50],[50,0,50,50],[0,50,50,50],[50,50,50,50]],
+}
+function LayoutPreview(){
+  const [mode,setMode]=useState<keyof typeof arrangements>('Focus')
+  const apps=['VS Code','GitHub','WhatsApp','Spotify','Chrome']
+  return <article className="arrange">
+    <div>
+      <span className="kicker">New in {version}</span>
+      <h3>Give each window a place.</h3>
+      <p>Keep your editor on the left, GitHub and WhatsApp on the right. Pick a preset or drag the dividers in Orbit to save a custom layout. Leave the rest maximized behind it.</p>
+      <div role="group" aria-label="Preview a window layout">
+        {(Object.keys(arrangements) as Array<keyof typeof arrangements>).map(name=>
+          <button key={name} aria-pressed={mode===name} onClick={()=>setMode(name)}>{name}</button>)}
+      </div>
+    </div>
+    <div aria-live="polite">
+      <div className="arrange-screen">
+        {arrangements[mode].map(([x,y,w,h],i)=>
+          <div key={apps[i]} style={{left:x+'%',top:y+'%',width:w+'%',height:h+'%'}}>
+            <div><AppIcon name={apps[i]}/>{apps[i]}</div>
+          </div>)}
+      </div>
+      <small>Maximized behind · {apps.slice(arrangements[mode].length).join(', ')}</small>
+    </div>
+  </article>
+}
+
 function Features(){
   return <section id="features" className="section wrap">
     <div className="section-title">
       <span className="kicker">Features</span>
       <h2>Set it up once. <em>Launch it your way.</em></h2>
     </div>
+    <LayoutPreview/>
     <div className="tiles">
       <article>
         <div className="illustration purple" aria-hidden="true">
@@ -149,7 +180,8 @@ const questions = [
   ['How do I get started?',<>Install Orbit on a Windows x64 PC. Press <strong>Ctrl + Shift + Space</strong>, choose New workspace, then add apps, websites or files. Save the workspace and click its folder to launch everything inside.</>],
   ['Is Orbit free to use?',<>Yes. The Windows app is free to download and use without an account or subscription. You can also <a href={repo}>browse the source on GitHub</a>.</>],
   ['Why might Windows show a warning?',<>Orbit {version} is unsigned. Windows may show an unknown publisher warning. Download the installer from the <a href={release}>official GitHub release</a> and compare its SHA-256 checksum to the published value before installing. If they differ, do not run it.</>],
-  ['How do I update my existing workspaces?',<>Run the latest installer on the same Windows account. Your workspaces and Chrome profile assignments carry over automatically. Version {version} groups sites for each profile without requiring you to edit them.</>],
+  ['How do I update my existing workspaces?',<>Quit Orbit from the tray and run the latest installer on the same Windows account. Your workspaces and Chrome profile assignments carry over automatically. Layouts stay off until you choose one.</>],
+  ['Can I tile just three windows?',<>Yes. Edit a workspace, open Layout and choose Focus. Pick three apps or sites in the numbered menus and keep “Maximize other apps and websites” on. Each tiled site gets its own window. Layouts use the primary display. Some apps restrict resizing. <a href={repo+'#window-layouts'}>See the layout guide</a>.</>],
   ['Can I use a browser other than Chrome?',<>Yes. Use Default browser for a site to follow your Windows settings. Per-site profile selection is available for locally installed Google Chrome. You can change the selection by editing the website in its workspace.</>],
   ['How do I pin or unpin a workspace?',<>Right-click the folder and choose Pin workspace or Unpin workspace. You can pin more than one folder. Open the Pinned tab to see them together.</>],
   ['Does Orbit need to stay open?',<>Closing the launcher hides it in the system tray by default. Keep Orbit running for shortcuts and scheduled launches. Your computer must be awake at the scheduled time.</>],

@@ -32,6 +32,10 @@ try {
   await page.waitForURL('**/#faq')
   await page.getByLabel('Orbit home').first().click()
   const button = (name) => page.getByRole('button', { name, exact: true })
+  for (const [label,count] of [['Split',2],['Grid',4],['Focus',3]]) {
+    await button(label).click()
+    assert.equal(await page.locator('.arrange-screen .app-icon').count(),count)
+  }
   await button('Watch demo').click()
   await page.waitForFunction(() => document.querySelector('video')?.currentTime > 0)
   await page.keyboard.press('Escape')

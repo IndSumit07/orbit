@@ -8,11 +8,11 @@ Orbit is a Windows workspace launcher. Press **Ctrl + Shift + Space**, choose a 
 
 ## Install
 
-[Download Orbit 1.2.1 for Windows x64](https://github.com/IndSumit07/orbit/releases/download/v1.2.1/Orbit-Setup-1.2.1-x64.exe) · [Release notes and SHA-256 checksum](https://github.com/IndSumit07/orbit/releases/tag/v1.2.1)
+[Download Orbit 1.3.0 for Windows x64](https://github.com/IndSumit07/orbit/releases/download/v1.3.0/Orbit-Setup-1.3.0-x64.exe) · [Release notes and SHA-256 checksum](https://github.com/IndSumit07/orbit/releases/tag/v1.3.0)
 
-The installer is unsigned, so Windows may show a publisher warning. Compare the file's SHA-256 hash with the one on the release page before running it. In PowerShell, from your download folder, run `Get-FileHash .\Orbit-Setup-1.2.1-x64.exe`.
+The installer is unsigned, so Windows may show a publisher warning. Compare the file's SHA-256 hash with the one on the release page before running it. In PowerShell, from your download folder, run `Get-FileHash .\Orbit-Setup-1.3.0-x64.exe`.
 
-Run **Orbit-Setup-1.2.1-x64.exe** on a 64-bit Windows PC. The installer supports per-user installation. Launch **Orbit** from Start. On the first scan, Orbit matches starter entries to installed desktop apps, Windows shortcuts, and Store apps. This applies to existing 1.0 starter folders as well. Items without a match keep their original website. Custom website addresses and scheduled workspaces keep their configured destinations.
+Run **Orbit-Setup-1.3.0-x64.exe** on a 64-bit Windows PC. The installer supports per-user installation. Launch **Orbit** from Start. On the first scan, Orbit matches starter entries to installed desktop apps, Windows shortcuts, and Store apps. This applies to existing 1.0 starter folders as well. Items without a match keep their original website. Custom website addresses and scheduled workspaces keep their configured destinations.
 
 Orbit starts in dark mode. Open **Settings → Appearance** for light mode, the Windows system theme, accent colors, folder size, grid density, transparency, and reduced motion. Windows 11 build 22621 and later can use native acrylic. Other supported Windows builds use the layered renderer background. This release is unsigned.
 

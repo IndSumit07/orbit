@@ -146,6 +146,18 @@ h3 {font-size:21px;font-weight:600;line-height:1.35;letter-spacing:-.044em}
 .check {color:#92ebc8;width:18px;animation:enter .25s ease-out}
 .sequence .button {background:var(--color);width:100%;color:#11101b;height:48px}
 .status {font-size:12px}
+.arrange {display:grid;grid-template-columns:1fr 1.1fr;gap:6%;align-items:center;padding:clamp(22px,4vw,50px);margin-bottom:20px;border-radius:24px;border:1px solid var(--line);background:radial-gradient(ellipse at 85% 18%,#33264f,transparent 65%),linear-gradient(135deg,#161420,#0e0e14)}
+.arrange h3 {font-size:clamp(26px,2.6vw,38px);line-height:1.1;letter-spacing:-.045em;margin:12px 0}
+.arrange p {font-size:15px;line-height:1.65;color:var(--sub)}
+.arrange [role=group] {display:inline-flex;margin-top:22px;background:#08080d80;border:1px solid var(--line);border-radius:13px;padding:4px}
+.arrange button {padding:8px 15px;color:var(--sub);font-size:14px;border-radius:9px}
+.arrange button[aria-pressed=true] {color:white;background:#ffffff20;box-shadow:inset 0 0 0 1px #ffffff19}
+.arrange-screen {position:relative;aspect-ratio:1.8;background:#09081280;border-radius:17px;box-shadow:0 15px 40px #0003,0 0 0 4px #09081280}
+.arrange-screen>div {position:absolute;padding:3px;transition:all .48s cubic-bezier(.2,.8,.2,1)}
+.arrange-screen>div>div {height:100%;border-radius:13px;border:1px solid #cfbaff33;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-size:13px;background:linear-gradient(145deg,#55477b80,#261f3890)}
+.arrange-screen>div:first-child>div {background:linear-gradient(145deg,#705eaa99,#38276677)}
+.arrange small {display:block;text-align:center;font-size:12px;color:var(--sub);margin-top:18px}
+@media(max-width:760px){.arrange{grid-template-columns:1fr;gap:27px}.arrange button{padding:8px 12px}.arrange-screen>div>div{font-size:11px;gap:4px}.arrange .app-icon{width:24px;height:24px;border-radius:6px}}
 .tiles,.feature-list {display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
 .tiles article {background:linear-gradient(168deg,#14141e,#0e0e14);padding:7px 7px 29px;border:1px solid var(--line);border-radius:24px}
 .illustration {display:flex;align-items:center;justify-content:center;gap:8px;border-radius:17px;overflow:hidden;height:215px;background:radial-gradient(ellipse at 50% 100%,var(--shine),transparent 86%),repeating-linear-gradient(120deg,#171621,#1d1b2b 1px,#171621 2px,#171621 26px)}
