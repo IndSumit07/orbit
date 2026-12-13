@@ -72,6 +72,7 @@ export type State = {
   systemDark: boolean
 }
 type Api = {
+  layoutSupport(request:{items:Item[]; retry?:boolean}):Promise<Record<string,{reason:string;width:number;height:number}>>
   chromeProfiles(): Promise<ChromeProfile[]>
   state(): Promise<State>
   library(): Promise<Item[]>

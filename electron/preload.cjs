@@ -4,6 +4,7 @@ for (const name of [
   'state',
   'library',
   'chromeProfiles',
+  'layoutSupport',
   'ready',
   'hide',
   'close',

@@ -72,6 +72,12 @@ try {
         id: i.id,
       }))
   })
+  const installedSites=desktopApps.filter(app=>app.appMode && app.type==='shortcut')
+  if (installedSites.length) {
+    const rules=await page.evaluate(items=>window.orbit.layoutSupport({items}),installedSites)
+    for (const app of installedSites) assert.match(rules[app.id].reason,/browser shortcut/)
+    console.log('Layout excluded installed browser shortcuts:',installedSites.map(app=>app.name))
+  }
   await btn('App library').click()
   const search = page.getByLabel('Universal search')
   for (const app of desktopApps) {

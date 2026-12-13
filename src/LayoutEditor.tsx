@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Columns2, Rows2, Plus, Trash2, Undo2 } from 'lucide-react'
 import { Switch } from './ui'
 import { useOrbit } from './store'
@@ -38,6 +38,44 @@ export default function LayoutEditor({workspace, patch}: {
   const current = layouts[index]
   const zones = current?.zones ?? []
   const items = workspace.items.filter(i => !['file','folder'].includes(i.type))
+  type Rules=Awaited<ReturnType<typeof window.orbit.layoutSupport>>
+  const [rules,setRules]=useState<Rules|null>(null)
+  const [check,setCheck]=useState(0)
+  const lastCheck=useRef(0)
+  const [failed,setFailed]=useState(false)
+  useEffect(()=>{
+    let stale=false
+    setRules(null)
+    setFailed(false)
+    const retry=check!==lastCheck.current
+    lastCheck.current=check
+    window.orbit.layoutSupport({items:workspace.items,retry}).then(
+      data=>{ if(!stale) setRules(data) },
+      ()=>{ if(!stale) setFailed(true) },
+    )
+    return ()=>{stale=true}
+  },[workspace.items,check])
+  function reason(id:string,zone?:Zone) {
+    if (!id) return ''
+    const item=items.find(i=>i.id===id)
+    if (!item) return 'Files and folders open normally'
+    if (!item.enabled) return 'Disabled in workspace'
+    const rule=rules?.[id]
+    if (!rule) return failed?'Check failed':'Checking window support'
+    if (rule.reason) return rule.reason
+    if (zone && (zone.w<rule.width || zone.h<rule.height))
+      return 'Needs a larger zone'
+    return ''
+  }
+  const unavailable=items.filter(i=>i.enabled && rules &&
+    (reason(i.id) || zones.some(z=>z.itemId===i.id && reason(i.id,z))))
+  function fill(template:Zone[],preferred:string[]=[]) {
+    const ids=[...new Set([...preferred,...items.map(i=>i.id)])].filter(Boolean)
+    return template.map(z=>{
+      const at=ids.findIndex(id=>!reason(id,z))
+      return {...z,itemId:at===-1?'':ids.splice(at,1)[0]}
+    })
+  }
   const [focus, setFocus] = useState(0)
   const [history, setHistory] = useState<Zone[][]>([])
   const [deleting, setDeleting] = useState(false)
@@ -51,9 +89,7 @@ export default function LayoutEditor({workspace, patch}: {
     setHistory(h => [...h.slice(-29), zones])
   }
   function preset(name: string, template: Zone[]) {
-    const order = [...new Set([...zones.map(z => z.itemId).filter(Boolean),
-      ...items.filter(i => i.enabled).map(i => i.id)])]
-    const next = template.map((z,i) => ({...z, itemId: order[i] || ''}))
+    const next = fill(template,zones.map(z=>z.itemId))
     if (!current) {
       select(layouts.length, [...layouts,{name, zones: next, maximize:true}])
     } else {
@@ -66,18 +102,20 @@ export default function LayoutEditor({workspace, patch}: {
     const size = axis === 'x' ? 'w' : 'h'
     const source = zones[focus]
     const half = Math.floor(source[size]/2)
-    const unused = items.find(i => i.enabled && !zones.some(z => z.itemId === i.id))
+    const second={...source, [axis]:source[axis]+half, [size]:source[size]-half}
+    const unused = items.find(i => !reason(i.id,second) && !zones.some(z => z.itemId === i.id))
     const next = [...zones]
     next.splice(focus, 1, {...source,[size]:half},
-      {...source, [axis]:source[axis]+half, [size]:source[size]-half, itemId: unused?.id || ''})
+      {...second, itemId: unused?.id || ''})
     remember()
     edit({zones:next})
     setFocus(focus+1)
   }
   function assign(n: number, id: string) {
+    if (reason(id,zones[n])) return
     remember()
     edit({zones: zones.map((z,i) => i === n ? {...z,itemId:id} :
-      id && z.itemId === id ? {...z,itemId:zones[n].itemId} : z)})
+      id && z.itemId === id ? {...z,itemId:reason(zones[n].itemId,z)?'':zones[n].itemId} : z)})
     setFocus(n)
   }
   return <div className="layouts">
@@ -89,10 +127,10 @@ export default function LayoutEditor({workspace, patch}: {
       </select>
       {current && <input aria-label="Layout name" maxLength={40} placeholder="Name layout"
         value={current.name} onChange={e => edit({name:e.target.value})}/>}
-      <button className="secondary" disabled={layouts.length >= 16}
+      <button className="secondary" disabled={!rules || layouts.length >= 16}
         onClick={() => select(layouts.length, [...layouts,{
           name:'Layout '+(layouts.length+1), maximize:current?.maximize ?? true,
-          zones:current?.zones ?? presets.Split.map((z,i) => ({...z,itemId:items.filter(v => v.enabled)[i]?.id || ''}))
+          zones:current ? current.zones.map(z=>reason(z.itemId,z)?{...z,itemId:''}:z) : fill(presets.Split)
         }])}><Plus size={13}/>New layout</button>
       {current && <button className="icon-btn" aria-label="Delete layout" onClick={() => setDeleting(!deleting)}>
         <Trash2 size={14}/></button>}
@@ -105,9 +143,17 @@ export default function LayoutEditor({workspace, patch}: {
       <h3>Arrange your windows</h3>
       <p>Choose a starting layout. Assign apps or websites to the zones you want, then decide how the rest open.</p>
     </div>}
+    {(!rules || unavailable.length>0 || items.some(i=>rules[i.id]?.width || rules[i.id]?.height)) &&
+      <div className="layout-notice" role="status">
+        <div>{!rules ? failed?'Window check failed. Check your website addresses.':'Checking window support…':
+          unavailable.length ? <><strong>These items will open normally</strong>
+            {unavailable.map(i=><div key={i.id}>{i.name} · {reason(i.id,zones.find(z=>z.itemId===i.id))}</div>)}</> :
+          'Some apps require a larger zone.'}</div>
+        {(rules || failed) && <button className="secondary" onClick={()=>setCheck(check+1)}>Recheck</button>}
+      </div>}
     <div className="blueprints">
       {Object.entries(presets).map(([name,template]) =>
-        <button key={name} disabled={!current && layouts.length >= 16}
+        <button key={name} disabled={!rules || (!current && layouts.length >= 16)}
           aria-pressed={zones.length === template.length && template.every((z,i) =>
             z.x === zones[i].x && z.y === zones[i].y && z.w === zones[i].w && z.h === zones[i].h)}
           onClick={() => preset(name,template)}>
@@ -120,7 +166,7 @@ export default function LayoutEditor({workspace, patch}: {
           <div className="layout-canvas">
             {zones.map((z,i) => <div className="zone" key={i} style={position(z)}>
               <button aria-label={'Select zone '+(i+1)} aria-pressed={focus===i} onClick={() => setFocus(i)}>
-                <b>{i+1}</b><span>{items.find(it=>it.id===z.itemId)?.name || 'Empty'}</span>
+                <b>{i+1}</b><span>{reason(z.itemId,z)?'Unavailable':items.find(it=>it.id===z.itemId)?.name || 'Empty'}</span>
               </button>
               {(['x','y'] as const).map(axis => {
                 const line = z[axis]
@@ -145,11 +191,11 @@ export default function LayoutEditor({workspace, patch}: {
             </div>)}
           </div>
           <div className="layout-tools">
-            <button disabled={zones.length>=12 || zones[focus].w<300} onClick={()=>split('x')}>
+            <button disabled={!rules || zones.length>=12 || zones[focus].w<300} onClick={()=>split('x')}>
               <Columns2 size={13}/>Split right</button>
-            <button disabled={zones.length>=12 || zones[focus].h<300} onClick={()=>split('y')}>
+            <button disabled={!rules || zones.length>=12 || zones[focus].h<300} onClick={()=>split('y')}>
               <Rows2 size={13}/>Split below</button>
-            <button aria-label="Undo layout change" disabled={!history.length} onClick={()=>{
+            <button aria-label="Undo layout change" disabled={!rules || !history.length} onClick={()=>{
               edit({zones:history[history.length-1]}); setHistory(history.slice(0,-1)); setFocus(0)
             }}><Undo2 size={13}/></button>
           </div>
@@ -157,11 +203,11 @@ export default function LayoutEditor({workspace, patch}: {
         <div className="zone-rows">
           {zones.map((z,i)=><label key={i} className={i===focus?'focused':''}>
             <b>{i+1}</b>
-            <select aria-label={'Zone '+(i+1)} value={z.itemId} onFocus={()=>setFocus(i)}
+            <select aria-label={'Zone '+(i+1)} disabled={!rules} value={z.itemId} onFocus={()=>setFocus(i)}
               onChange={e=>assign(i,e.target.value)}>
               <option value="">Empty</option>
-              {items.map(item=><option value={item.id} key={item.id}>
-                {item.name} · {itemLabel(item,profiles)}{!item.enabled?' (disabled)':''}</option>)}
+              {items.map(item=><option value={item.id} key={item.id} disabled={!!reason(item.id,z)}>
+                {item.name} · {reason(item.id,z) || itemLabel(item,profiles)}</option>)}
             </select>
           </label>)}
           {!items.length && <small>Add an app or website in Workspace.</small>}

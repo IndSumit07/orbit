@@ -28,6 +28,7 @@ try {
       const w=new BrowserWindow({title:'Orbit QA Editor',width:500,height:400})
       const area=screen.getPrimaryDisplay().workArea
       setInterval(()=>{
+        if(fs.existsSync(record+'.fixed') && w.isResizable()) w.setResizable(false)
         const {width,height}=w.getBounds()
         fs.writeFileSync(record,[width,height,area.width,area.height].join(' '))
         if(fs.existsSync(record+'.stop')) app.quit()
@@ -47,8 +48,13 @@ try {
       '--disable-background-networking','--remote-debugging-port=0','--new-window',url+i],
   })
   const w = workspace({name:'Daily setup',items})
+  const blocked=workspace({name:'Compatibility',items:[
+    {name:'Shell launcher',type:'exe',target:path.join(process.env.SystemRoot,'System32','cmd.exe')},
+    {...items[0],name:'Previous failure',args:['--sample']}, items[1],
+  ]})
   await writeFile(path.join(root,'orbit.json'),JSON.stringify({
-    settings:{...defaults,shortcut:'Control+Shift+F8',hideAfter:false}, workspaces:[w],
+    settings:{...defaults,shortcut:'Control+Shift+F8',hideAfter:false}, workspaces:[w,blocked],
+    activity:[{failures:['Previous failure opened, but Windows could not apply its layout.']}],
   }))
   await writeFile(path.join(root,'application-index.json'),JSON.stringify({entries:[],version:2,updated:Date.now()}))
   const env={...process.env}
@@ -60,6 +66,20 @@ try {
   page.setDefaultTimeout(7000)
   page.on('pageerror',console.error)
   const click=name=>page.getByRole('button',{name,exact:true}).click()
+  await click('Preview Compatibility')
+  await click('Edit workspace')
+  await click('Layout')
+  await click('Focus')
+  const firstZone=page.getByLabel('Zone 1',{exact:true})
+  const option=i=>firstZone.locator('option[value="'+blocked.items[i].id+'"]')
+  assert.equal(await option(0).isDisabled(),true)
+  assert.equal(await option(1).isDisabled(),true)
+  assert.equal(await firstZone.inputValue(),blocked.items[2].id)
+  await click('Recheck')
+  await page.waitForFunction(id=>document.querySelector('option[value="'+id+'"]')?.disabled===false,blocked.items[1].id)
+  assert.equal(await option(0).isDisabled(),true)
+  await click('Cancel')
+  console.log('Unsupported options disabled, preset skipped them and retry cleared only learned failures.')
   await click('Preview Daily setup')
   await click('Edit workspace')
   await click('Layout')
@@ -87,7 +107,9 @@ try {
   assert.equal(saved.layouts[1].maximize,false)
   assert.equal(saved.layouts[0].zones[2].itemId,w.items[3].id)
   console.log('Preset, swaps, custom splits, divider drag, saved layouts and selection passed.')
+  const begin=Date.now()
   const result=await page.evaluate(id=>window.orbit.launch(id),w.id)
+  console.log('Workspace launch ms',Date.now()-begin)
   console.log(result)
   const port=(await readFile(path.join(chrome,'DevToolsActivePort'),'utf8')).split('\n')[0]
   const connection=await chromium.connectOverCDP('http://127.0.0.1:'+port)
@@ -114,7 +136,14 @@ try {
     assert.ok(Math.abs(positions[i].height/screenHeight-.5)<.05)
   }
   assert.ok(positions[1].top<positions[3].top)
-  console.log('Native app and two Chrome windows tiled. Remaining window maximized.')
+  console.log('Native app and two Chrome windows tiled. Remaining windows maximized.')
+  if (executablePath) {
+    await writeFile(record+'.fixed','')
+    await sleep(750)
+    const support=await page.evaluate(items=>window.orbit.layoutSupport({items}),[w.items[0]])
+    assert.match(support[w.items[0].id].reason,/Fixed-size/)
+    console.log('Live fixed-size window detected.')
+  }
 } finally {
   server.close()
   await writeFile(record+'.stop','')

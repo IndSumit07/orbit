@@ -13,7 +13,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { readFile, writeFile, stat } from 'node:fs/promises'
 import { launchSequence } from './launch-sequence.mjs'
 import { copyWorkspace, layoutPlan } from './layouts.mjs'
-import { placementWorker } from './placement.mjs'
+import { placementWorker, placementQueue } from './placement.mjs'
+import { supportKey, unsupportedTarget, observe, constraints, filterPlan, previousFailures } from './layout-support.mjs'
 import {
   defaults,
   workspace,
@@ -206,6 +207,60 @@ function getItem(id) {
   if (!found) throw Error('Item no longer exists.')
   return found
 }
+function workArea() {
+  const {workArea,scaleFactor}=screen.getPrimaryDisplay()
+  return {width:Math.round(workArea.width*scaleFactor),height:Math.round(workArea.height*scaleFactor)}
+}
+
+// Resolve from the validated item rather than trusting a renderer-supplied path.
+async function resolveLayouts(items, observations, probe) {
+  const area=workArea()
+  const targets=new Map(), support=new Map(), checks=new Map()
+  await Promise.all(items.map(async entry=>{
+    if (!entry.enabled || ['file','folder'].includes(entry.type)) return
+    const target=await windowTarget(entry).catch(()=>null)
+    let reason=unsupportedTarget(target)
+    if (!reason && probe && entry.type!=='website' && target.reuse) {
+      const key=target.store || target.path
+      if (!checks.has(key)) checks.set(key,probe.inspect(target))
+      const state=await checks.get(key)
+      if (state==='fixed') reason='Fixed-size window'
+    }
+    const rule=constraints(entry.type==='website' ? undefined : observations[supportKey(entry)],area)
+    if (reason) rule.reason=reason
+    support.set(entry.id,rule)
+    if (!rule.reason) targets.set(entry.id,target)
+  }))
+  return {targets,support}
+}
+
+async function layoutSupport({items,retry}) {
+  if (!Array.isArray(items) || items.length>100) throw Error('Invalid layout items.')
+  const invalid=[]
+  const entries=items.flatMap(input=>{
+    try {
+      if (input.type==='website') {
+        const address=input.target.trim()
+        const target=/^[a-z][a-z0-9+.-]*:\/\//i.test(address)?address:'https://'+address
+        return [item({...input,target,name:input.name.trim() || new URL(target).hostname})]
+      }
+      return [item(input)]
+    } catch {
+      invalid.push([input?.id,{reason:'Check item details',width:0,height:0}])
+      return []
+    }
+  })
+  const observations=cache.get('layoutSupport',{})
+  if (retry) {
+    for (const entry of entries) delete observations[supportKey(entry)]
+    cache.set('layoutSupport',observations)
+  }
+  const probe=entries.some(e=>['exe','shortcut','store'].includes(e.type)) && placementWorker()
+  try {
+    const {support}=await resolveLayouts(entries,observations,probe)
+    return Object.fromEntries([...support,...invalid])
+  } finally { if (probe) await probe.finish() }
+}
 let arranging = false
 async function run(list, title, key, isWorkspace, plan = new Map()) {
   if (active.has(key)) throw Error('This launch is already in progress.')
@@ -215,7 +270,7 @@ async function run(list, title, key, isWorkspace, plan = new Map()) {
   if (!enabled.length) throw Error('Enable at least one item to launch.')
   active.add(key)
   arranging = plan.size > 0
-  let worker
+  let worker, queue
   const progress = (label, n) => {
     events = events.filter((x) => x.key !== key)
     events.push({ key, title, label, n, total: enabled.length })
@@ -228,28 +283,29 @@ async function run(list, title, key, isWorkspace, plan = new Map()) {
       await minimizeExisting(enabled).catch(() =>
         failures.push('Focus mode could not minimize windows.'),
       )
-    const running = enabled.some((i) => i.preventDuplicate)
-      ? await activePaths().catch(() => new Set())
-      : new Set()
+    const observations=plan.size ? cache.get('layoutSupport',{}) : {}
+    const results=[]
+    if (plan.size) worker=placementWorker()
+    const [running,resolved]=await Promise.all([
+      enabled.some(i=>i.preventDuplicate) ? activePaths().catch(()=>new Set()) : new Set(),
+      worker ? resolveLayouts(enabled,observations,worker) : null,
+    ])
+    if (resolved) {
+      filterPlan(plan,resolved.support)
+      queue=placementQueue(worker,(entry,status,placement)=>{
+        results.push({entry,status,placement})
+      })
+    }
     const lib = appLibrary()
     const result = await launchSequence(enabled, {
       plan,
       async launch(batch) {
         const first = batch[0]
         const placement = plan.get(first.id)
-        if (!placement) {
-          // Keep normal-size tabs separate from any newly tiled browser window.
-          const separate = plan.size && first.type === 'website' &&
-            enabled.some(i => i.type === 'website' && plan.has(i.id))
-          const browser = separate && await windowTarget(first).catch(() => null)
-          return launchBatch(batch, browser?.path)
-        }
-        const target = await windowTarget(first).catch(() => null)
-        if (target) worker ??= placementWorker()
-        const ready = target && await worker.capture()
-        await launchBatch(batch, first.type === 'website' && target?.path)
-        if (!ready || !(await worker.place(target, placement)))
-          failures.push(first.name + ' opened, but Windows could not apply its layout.')
+        const target=resolved?.targets.get(first.id)
+        const separate=first.type==='website' && enabled.some(i=>i.type==='website' && plan.has(i.id))
+        if (!target || (!placement && !separate)) return launchBatch(batch)
+        return queue.launch(first,target,placement,()=>launchBatch(batch,separate && target.path))
       },
       progress,
       running,
@@ -260,8 +316,26 @@ async function run(list, title, key, isWorkspace, plan = new Map()) {
       },
     })
     if (worker) {
-      await worker.finish()
+      await queue.finish()
       worker = undefined
+      let changed=false
+      for (const {entry,status,placement} of results) {
+        if (entry.type!=='website') {
+          const id=supportKey(entry)
+          const next=observe(observations[id],status)
+          if (next && next!==observations[id]) {
+            observations[id]=next
+            changed=true
+          }
+        }
+        if (status!=='ok') {
+          const reason=status==='fixed'?'Fixed-size window':status.startsWith('minimum:')?
+            'Choose a larger zone':status==='missing'?'No matching window found':
+            placement==='maximize'?'Cannot maximize this window':'Windows could not resize this window'
+          failures.push(entry.name+' opened. '+reason+'.')
+        }
+      }
+      if (changed) cache.set('layoutSupport',Object.fromEntries(Object.entries(observations).slice(-1000)))
     }
     failures.push(...result.failures)
     const { openedIds, skipped } = result
@@ -285,7 +359,7 @@ async function run(list, title, key, isWorkspace, plan = new Map()) {
     if (!failures.length && settings().hideAfter) hide()
     return entry
   } finally {
-    if (worker) await worker.finish()
+    if (worker) await (queue || worker).finish()
     arranging = false
     active.delete(key)
     events = events.filter((x) => x.key !== key)
@@ -341,6 +415,7 @@ function remember(entries) {
   return entries
 }
 const handlers = {
+  layoutSupport,
   chromeProfiles: () => chromeProfiles(),
   state: () => summary(),
   library: () => appLibrary(),
@@ -464,6 +539,7 @@ const handlers = {
     store.set({ settings: defaults, workspaces: list })
     pickedIcons.clear()
     cache.delete('pickedIcons')
+    cache.set('layoutSupport',{})
     pendingImport = undefined
     indexLibrary()
     syncStartup(defaults)
@@ -483,6 +559,8 @@ else {
   app.on('will-quit', () => shortcuts?.clear())
   app.whenReady().then(() => {
     ;({ store, cache } = openStores())
+    if (!cache.has('layoutSupport'))
+      cache.set('layoutSupport',previousFailures(ws(),store.get('activity')))
     indexLibrary()
     pickedIcons = new Map(cache.get('pickedIcons', []))
     win = new BrowserWindow({

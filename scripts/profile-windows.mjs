@@ -92,9 +92,10 @@ export async function checkProfileWindows(executable, dir, profiles, origin) {
       const result = await launchSequence(group, {
         plan, running:new Set(), progress(){},
         async launch(sites) {
-          assert.ok(await worker.capture())
+          const snapshot=await worker.capture()
+          assert.ok(snapshot)
           await launch(sites,true)
-          assert.ok(await worker.place({path:executable,reuse:false},plan.get(sites[0].id)))
+          assert.equal(await worker.place(snapshot,{path:executable,reuse:false},plan.get(sites[0].id)),'ok')
         },
       })
       assert.deepEqual(result.failures,[])

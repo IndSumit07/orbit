@@ -6,6 +6,7 @@ import { stat } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import path from 'node:path'
 import { item, localPath } from './model.mjs'
+import { helperPath } from './placement.mjs'
 import {
   chromeExecutable,
   chromeProfiles,
@@ -85,7 +86,8 @@ export async function minimizeExisting(items) {
   })
 }
 export async function activePaths() {
-  const { stdout } = await script('processes.ps1')
+  const { stdout } = await run(helperPath,['--paths'],{windowsHide:true,timeout:3000})
+    .catch(()=>script('processes.ps1'))
   return new Set(
     [JSON.parse(stdout.trim() || '[]')].flat().map((s) => s.toLowerCase()),
   )
@@ -210,11 +212,17 @@ export async function windowTarget(e) {
     if (!/^(chrome|msedge|brave|vivaldi|firefox)\.exe$/i.test(path.basename(executable)))
       return null
   } else if (e.type === 'shortcut') {
-    executable = shell.readShortcutLink(e.target).target
-    executable = executable.replace(/(chrome|msedge)_proxy\.exe$/i, '$1.exe')
+    const shortcut=shell.readShortcutLink(e.target)
+    executable = shortcut.target
+    if (appMode(shortcut.args) || /(?:chrome|msedge)_proxy\.exe$/i.test(executable))
+      return {proxy:true}
   }
   if (!localPath(executable) || !/\.exe$/i.test(executable) ||
       /^explorer\.exe$/i.test(path.basename(executable))) return null
+  if (/^(chrome|msedge)_proxy\.exe$/i.test(path.basename(executable)) ||
+      (/^(chrome|msedge|brave|vivaldi)\.exe$/i.test(path.basename(executable)) &&
+       e.args?.some(appMode))) return {proxy:true}
+  if (!(await stat(executable)).isFile()) return null
   return { path:executable, reuse:!(/^(chrome|msedge|brave|vivaldi|firefox)\.exe$/i.test(path.basename(executable))) }
 }
 export async function launchBatch(raw, browser) {
