@@ -1,13 +1,16 @@
-import { useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   ArrowRight, ArrowUpRight, Check, ChevronRight, Clock3, Download, FolderOpen, Github,
   HardDrive, Menu, Moon, Play, Plus, Search, X, Pin, History,
-  PanelTop, MousePointer2, CalendarClock,
+  PanelTop, MousePointer2, CalendarClock, Pause,
 } from 'lucide-react'
 import { Sky } from './Sky'
 import { Workspaces, AppIcon } from './Workspaces'
 import './site.css'
+import { Launcher } from './Launcher'
+import { Motion, useMotion } from './motion'
+import './motion.css'
 
 const repo='https://github.com/IndSumit07/orbit'
 const version='1.3.0'
@@ -32,10 +35,18 @@ function DownloadButton(){
     </svg>Download for Windows</a>
 }
 
-function Header(){
+function Header({toggleMotion,reduced}:{toggleMotion:()=>void; reduced:boolean}){
   const [open,setOpen]=useState(false)
+  const motion=useContext(Motion)
   const toggle=useRef<HTMLButtonElement>(null)
-  return <header onKeyDown={e=>{if(e.key==='Escape'){setOpen(false);toggle.current?.focus()}}}>
+  const header=useRef<HTMLElement>(null)
+  useEffect(()=>{
+    const onScroll=()=>header.current?.classList.toggle('scrolled',window.scrollY>30)
+    onScroll()
+    window.addEventListener('scroll',onScroll,{passive:true})
+    return ()=>window.removeEventListener('scroll',onScroll)
+  },[])
+  return <header ref={header} onKeyDown={e=>{if(e.key==='Escape'){setOpen(false);toggle.current?.focus()}}}>
     <div className="nav-wrap" onClick={e=>{
       if((e.target as HTMLElement).closest('a')) setOpen(false)
     }}>
@@ -45,6 +56,10 @@ function Header(){
         <a href="#faq">FAQ</a><a href={repo}>GitHub <ArrowUpRight size={14}/></a>
       </nav>
       <div className="right">
+        {!reduced && <button className="motion-toggle" aria-label={motion?'Pause animations':'Enable animations'}
+          title={motion?'Pause animations':'Enable animations'} onClick={toggleMotion}>
+          {motion?<Pause size={15}/>:<Play size={15}/>}
+        </button>}
         <a className="nav-download" href={download}><Download size={16}/>Download</a>
         <button aria-label={open?'Close navigation':'Open navigation'} aria-expanded={open} aria-controls="nav" ref={toggle}
           onClick={()=>setOpen(!open)} className="menu">{open?<X/>:<Menu/>}</button>
@@ -76,16 +91,14 @@ function Hero({play}:{play:()=>void}){
       <a className="version" href={release}>
         <span/> What's new in Orbit {version} <ChevronRight size={14}/>
       </a>
-      <h1 id="headline">Your workspace,<br/><em>one click away.</em></h1>
-        <p>Launch your apps, websites, files and folders with one click. Arrange windows the way you like on Windows.</p>
+      <h1 id="headline"><span>Your workspace,</span><br/><em>one click away.</em></h1>
+      <p>Launch apps, tabs and files together in a layout you’ve saved on Windows.</p>
       <div className="actions">
         <DownloadButton/>
         <button className="button secondary" onClick={play}><Play fill="currentColor"/>Watch demo</button>
       </div>
     </div>
-    <figure className="showcase">
-      <img src="./orbit-windows.jpg" alt="Orbit’s Windows launcher with Coding, Design, Productivity, Editing, Entertainment and Fun workspaces." width="1335" height="1023" fetchPriority="high"/>
-    </figure>
+    <Launcher/>
     <div className="footnote"><span><Check/>Windows x64</span><span><Check/>No account required</span><span><Check/>Local storage</span></div>
   </section>
 }
@@ -109,23 +122,40 @@ const arrangements = {
 }
 function LayoutPreview(){
   const [mode,setMode]=useState<keyof typeof arrangements>('Focus')
+  const [split,setSplit]=useState(60)
+  const [dragging,setDragging]=useState(false)
+  const clamp=(number:number)=>Math.min(70,Math.max(30,Math.round(number)))
   const apps=['VS Code','GitHub','WhatsApp','Spotify','Chrome']
   return <article className="arrange">
     <div>
       <span className="kicker">New in {version}</span>
       <h3>Give each window a place.</h3>
-      <p>Keep your editor on the left, GitHub and WhatsApp on the right. Pick a preset or drag the dividers in Orbit to save a custom layout. Leave the rest maximized behind it.</p>
+      <p>Try a preset, then drag the divider to make room for your editor. Save the layout in Orbit and leave the rest maximized behind it.</p>
       <div role="group" aria-label="Preview a window layout">
         {(Object.keys(arrangements) as Array<keyof typeof arrangements>).map(name=>
-          <button key={name} aria-pressed={mode===name} onClick={()=>setMode(name)}>{name}</button>)}
+          <button key={name} aria-pressed={mode===name} onClick={()=>{setMode(name);setSplit(arrangements[name][0][2])}}>{name}</button>)}
       </div>
     </div>
     <div aria-live="polite">
-      <div className="arrange-screen">
-        {arrangements[mode].map(([x,y,w,h],i)=>
-          <div key={apps[i]} style={{left:x+'%',top:y+'%',width:w+'%',height:h+'%'}}>
+      <div className={'arrange-screen'+(dragging?' resizing':'')}>
+        {arrangements[mode].map(([x,y,,h],i)=>
+          <div key={apps[i]} style={{left:(x?split:0)+'%',top:y+'%',width:(x?100-split:split)+'%',height:h+'%'}}>
             <div><AppIcon name={apps[i]}/>{apps[i]}</div>
           </div>)}
+        <span className="splitter" role="slider" tabIndex={0} aria-label="Width of left windows"
+          aria-valuemin={30} aria-valuemax={70} aria-valuenow={split} aria-valuetext={split+' percent'} style={{left:split+'%'}}
+          onKeyDown={e=>{
+            const value:Record<string,number>={ArrowLeft:split-1,ArrowDown:split-1,ArrowUp:split+1,ArrowRight:split+1,Home:30,End:70}
+            if(Object.hasOwn(value,e.key)){e.preventDefault();setSplit(clamp(value[e.key]))}
+          }}
+          onPointerDown={e=>{e.currentTarget.focus({preventScroll:true});e.currentTarget.setPointerCapture(e.pointerId);setDragging(true)}}
+          onLostPointerCapture={()=>setDragging(false)}
+          onPointerMove={e=>{
+            if (!e.currentTarget.hasPointerCapture(e.pointerId)) return
+            const r=e.currentTarget.parentElement!.getBoundingClientRect()
+            setSplit(clamp(100*(e.clientX-r.left)/r.width))
+          }}/>
+        <span className="divider-grip" style={{left:split+'%'}}><b>{split}%</b></span>
       </div>
       <small>Maximized behind · {apps.slice(arrangements[mode].length).join(', ')}</small>
     </div>
@@ -136,7 +166,7 @@ function Features(){
   return <section id="features" className="section wrap">
     <div className="section-title">
       <span className="kicker">Features</span>
-      <h2>Set it up once. <em>Launch it your way.</em></h2>
+      <h2>From a click <em>to a full desktop.</em></h2>
     </div>
     <LayoutPreview/>
     <div className="tiles">
@@ -202,11 +232,12 @@ function FAQ(){
 }
 
 function App(){
+  const {enabled,reduced,toggle}=useMotion()
   const [playing,setPlaying]=useState(false)
   const watch=()=>setPlaying(true)
-  return <>
+  return <Motion.Provider value={enabled}>
     <a className="skip" href="#main">Skip to content</a>
-    <Header/>
+    <Header toggleMotion={toggle} reduced={reduced}/>
     <main id="main">
       <Hero play={watch}/>
       <Workspaces/>
@@ -226,7 +257,7 @@ function App(){
       <a href={repo}><Github size={16}/> GitHub</a>
     </footer>
     {playing && <Demo close={()=>setPlaying(false)}/>}
-  </>
+  </Motion.Provider>
 }
 
 createRoot(document.getElementById('root')!).render(<App/>)

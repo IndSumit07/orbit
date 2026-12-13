@@ -37,14 +37,19 @@ export function Sky() {
           <stop offset="1" stopColor="#a396ff" stopOpacity=".04"/>
         </linearGradient>
         <radialGradient id="glow"><stop stopColor="#d6caff" /><stop offset="1" stopColor="#9983ff" stopOpacity="0"/></radialGradient>
+        <ellipse id="route-a" cx="800" cy="590" rx="754" ry="399" transform="rotate(-15 800 590)"/>
+        <ellipse id="route-b" cx="800" cy="590" rx="754" ry="399" transform="rotate(15 800 590)"/>
+        <ellipse id="route-c" cx="800" cy="590" rx="895" ry="281" transform="rotate(-11 800 590)"/>
       </defs>
       <g stroke="url(#line)" strokeWidth="1">
-        <ellipse cx="800" cy="590" rx="754" ry="399" transform="rotate(-15 800 590)"/>
-        <ellipse cx="800" cy="590" rx="754" ry="399" transform="rotate(15 800 590)"/>
-        <ellipse cx="800" cy="590" rx="895" ry="281" transform="rotate(-11 800 590)"/>
+        <use href="#route-a"/><use href="#route-b"/><use href="#route-c"/>
       </g>
+      {['a','b','c'].map(route=><g key={route} className={'tracer tracer-'+route}>
+        <use href={'#route-'+route} stroke="#b99aff" strokeWidth="1.3" strokeDasharray="74 3926" opacity=".35"/>
+        <use href={'#route-'+route} stroke="#eee6ff" strokeWidth="2.8" strokeDasharray="2 3998" strokeLinecap="round"/>
+      </g>)}
       {[[395,155],[1240,421],[115,386],[1439,676],[1110,181],[326,537],[1300,249],[1369,330],[253,270]].map(([x,y])=>
-        <g key={x} transform={'translate('+x+' '+y+')'}>
+        <g key={x} className="twinkle" transform={'translate('+x+' '+y+')'}>
           <circle r="10" fill="url(#glow)" opacity={.6}/><circle r="2.2" fill="#f0ecff"/>
         </g>)}
     </svg>

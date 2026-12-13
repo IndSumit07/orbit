@@ -1,10 +1,11 @@
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useContext, useEffect, useRef, useState, type CSSProperties } from 'react'
+import { Motion } from './motion'
 import {
   ArrowUpRight, Check, Code2, FileText, Folder, Gamepad2, Music2,
   Palette, PenTool, BriefcaseBusiness, Clapperboard, RotateCcw, TerminalSquare,
 } from 'lucide-react'
 
-const spaces = [
+export const spaces = [
   { name: 'Coding', Glyph: Code2, color: '#b298fc',
     apps: ['VS Code','Chrome','Git Bash','File Explorer','Paint'] },
   { name: 'Editing', Glyph: Clapperboard, color: '#89e3c5',
@@ -38,35 +39,54 @@ export function AppIcon({ name }: {name: string}) {
   </span>
 }
 
+export function FolderArt({space,running=false}:{space:typeof spaces[number];running?:boolean}) {
+  const {Glyph,apps} = space
+  return <div className={'folder'+(running?' running':'')}>
+    <div className="folder-back"/>
+    {apps.slice(0,3).map(app=><AppIcon name={app} key={app}/>)}
+    <div className="folder-front"><Glyph/></div>
+  </div>
+}
+
 function Preview({space}: {space: typeof spaces[number]}) {
   const [count, setCount] = useState(-1)
-  const {name, color, Glyph, apps} = space
+  const {name, color, apps} = space
+  const motion = useContext(Motion)
+  const stage=useRef<HTMLDivElement>(null)
   const running = count >= 0 && count < apps.length
   const complete = count === apps.length
   useEffect(() => {
     if (!running) return
-    const timer = window.setTimeout(()=>setCount(c=>c+1), 340)
-    return () => window.clearTimeout(timer)
-  },[count, running])
+    if (!motion) { setCount(apps.length); return }
+    const panel=stage.current!
+    const folder=panel.querySelector('.folder')!.getBoundingClientRect()
+    const icon=panel.querySelectorAll<HTMLElement>('li .app-icon')[count]
+    const target=icon.getBoundingClientRect()
+    const x=folder.left+folder.width/2-target.left-target.width/2
+    const y=folder.top+folder.height*.26-target.top-target.height/2
+    const flight=icon.animate([
+      {transform:'translate('+x+'px,'+y+'px) scale(.6)',opacity:0},
+      {transform:'translate('+x*.65+'px,'+(y*.65-52)+'px) scale(1.35) rotate(-9deg)',opacity:1,offset:.32},
+      {transform:'translate(0,0) scale(1)'}
+    ],{duration:410,easing:'cubic-bezier(.24,.68,.3,1)'})
+    const timer = window.setTimeout(()=>setCount(c=>c+1), 420)
+    return () => { window.clearTimeout(timer); flight.cancel() }
+  },[count, running, motion, apps])
 
-  return <div className="stage" style={{'--color':color} as CSSProperties}>
+  return <div className="stage" ref={stage} style={{'--color':color} as CSSProperties}>
     <div className="sample-folder">
-      <div className={'folder'+(running?' running':'')}>
-        <div className="folder-back"/>
-        {apps.slice(0,3).map(app=><AppIcon name={app} key={app}/>)}
-        <div className="folder-front"><Glyph/></div>
-      </div>
+      <FolderArt space={space} running={running}/>
       <h3>{name}</h3>
       <p>{apps.length} items</p>
     </div>
     <div className="sequence">
-      <ul>{apps.map((app,i)=><li key={app}>
+      <ul>{apps.map((app,i)=><li key={app} className={count===i?'flying':count>i?'landed':''}>
         <AppIcon name={app}/>{app}
         {count>i ? <Check className="check" aria-label="Opened in preview"/> :
           <span className="order">{'0'+(i+1)}</span>}
       </li>)}</ul>
       <button className="button" disabled={running}
-        onClick={()=>setCount(window.matchMedia('(prefers-reduced-motion: reduce)').matches ? apps.length : 0)}>
+        onClick={()=>setCount(motion ? 0 : apps.length)}>
         {running ? 'Opening '+apps[count] : complete ?
           <><RotateCcw/> Replay preview</> : <>Preview launch <ArrowUpRight/></>}
       </button>
@@ -80,8 +100,8 @@ export function Workspaces() {
   return <section id="workspaces" className="wrap section">
     <div className="section-title">
       <span className="kicker">Workspaces</span>
-      <h2>One folder for every routine.</h2>
-      <p>Choose a workspace below and preview what a single click can open.</p>
+      <h2>What are you <em>working on?</em></h2>
+      <p>Pick a folder and try a launch. Nothing opens on your device.</p>
     </div>
     <div className="choices" role="group" aria-label="Sample workspaces">
       {spaces.map(({name,Glyph,color},i)=>
